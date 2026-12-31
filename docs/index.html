@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CV610 LiteOS-M Evolve Studio · 27MB &amp; CS5186 4K 3DNR 实板复盘台</title>
+  <link rel="stylesheet" href="./styles.css?v=4" />
+  <script src="./vendor/echarts.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="iris-logo" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <circle cx="32" cy="32" r="29" stroke="#58C4DD" stroke-width="2.2" />
+        <path d="M32 3 A29 29 0 1 1 3 32 L32 32 Z" fill="#236B8E" fill-opacity="0.88" />
+        <path d="M3 32 A29 29 0 0 1 32 3 L32 32 Z" fill="#5CD0B3" fill-opacity="0.72" />
+        <rect x="20" y="20" width="24" height="24" rx="4" fill="#060A12" stroke="#F4D345" stroke-width="1.8" />
+        <text x="32" y="36" text-anchor="middle" fill="#ECE6E2" font-size="11" font-family="monospace" font-weight="700">610</text>
+      </svg>
+      <div>
+        <h1>Hi3516CV610 <span class="eq-accent">LiteOS-M Evolve</span> Bring-up Studio</h1>
+        <p class="subtitle">Sunniwell CV610 DevBoard (0x3516C613) · ARMv7-A MP2 SMP · OS04D10 27MB &amp; CS5186 4K@15fps OT_NR_V2 双 ISO 实板复盘</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="pill pill-green">OS04D10: 18.76 / 27 MB</span>
+      <span class="pill pill-blue">CS5186: 4K@15fps H.265 · 55.28 MB</span>
+      <span class="pill pill-gold">ISO 100 / 3.27M 实测</span>
+      <span class="pill pill-purple">SVC: 0 · NAND: 0 B</span>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="overview">Ⅰ. 全景 &amp; 27MB 内存显微镜</button>
+    <button class="tab tab-highlight" data-tab="cs5186">Ⅱ. CS5186 真 4K &amp; 3DNR 双 ISO 实测 <span class="nav-badge">NEW</span></button>
+    <button class="tab" data-tab="pitfalls">Ⅲ. 演进时间轴 &amp; 6 大踩坑复盘</button>
+    <button class="tab" data-tab="hardware">Ⅳ. SW1301 拨码电路仿真 &amp; 双摄</button>
+    <button class="tab" data-tab="telemetry">Ⅴ. 实板出图、中断 1:1 &amp; 94.7M 网测</button>
+    <button class="tab" data-tab="yellowzone">Ⅵ. 黄区平滑替换 &amp; 8 大核心技巧</button>
+    <button class="tab" data-tab="logs">Ⅶ. 原始实板日志浏览器</button>
+  </nav>
+
+  <main class="container">
+    <!-- ==================== TAB 1: OVERVIEW & 27MB MEMORY ==================== -->
+    <section id="tab-overview" class="tab-panel active">
+      <!-- LIVE BOARD VIDEO STREAM MONITOR -->
+      <div class="card live-card">
+        <div class="card-head">
+          <div>
+            <h2>实板实时视频流监视器 <span id="live-pill" class="live-status-pill idle">STANDBY</span></h2>
+            <p class="hint">直连 Hi3516CV610 LiteOS-M lwIP TCP 裸流，后端自动识别 H.264/H.265 并实时计算帧率、码率、分辨率与 GOP</p>
+          </div>
+          <div class="live-controls">
+            <input id="live-url-input" class="search-input" value="tcp://192.168.137.61:5002" />
+            <button id="btn-live-start" class="btn btn-accent">▶ 开始实时拉流</button>
+            <button id="btn-live-stop" class="btn">■ 停止 (释放 5002 端口)</button>
+          </div>
+        </div>
+
+        <div class="live-grid">
+          <div class="live-stage-col">
+            <div class="live-viewport">
+              <img id="live-mjpeg-img" alt="Hi3516CV610 Live Stream" style="display:none;" />
+              <div id="live-placeholder" class="live-placeholder">
+                <div class="live-ph-title">等待连接实板流 <code>tcp://192.168.137.61:5002</code></div>
+                <div class="live-ph-sub">正在自动连接，或点击右上角「▶ 开始实时拉流」</div>
+              </div>
+              <div class="live-hud" id="live-hud">
+                <span class="hud-dot"></span>
+                <span id="hud-text">STANDBY · -- fps · -- kbps · --</span>
+              </div>
+            </div>
+
+            <!-- Stream addresses & one-click copy right below video -->
+            <div class="stream-addr-bar">
+              <div class="addr-row">
+                <span class="addr-lbl">原始流地址</span>
+                <code id="addr-tcp-url">tcp://192.168.137.61:5002</code>
+                <button class="btn btn-xs copy-btn" data-copy-target="addr-tcp-url">复制地址</button>
+              </div>
+              <div class="addr-row">
+                <span class="addr-lbl">ffplay 终端直看</span>
+                <code id="addr-ffplay-cmd">ffplay -fflags nobuffer tcp://192.168.137.61:5002</code>
+                <button class="btn btn-xs copy-btn" data-copy-target="addr-ffplay-cmd">复制命令</button>
+              </div>
+              <div class="addr-row">
+                <span class="addr-lbl">浏览器 MJPEG 桥</span>
+                <code id="addr-mjpeg-url">http://127.0.0.1:8768/api/live/mjpeg?url=tcp://192.168.137.61:5002</code>
+                <button class="btn btn-xs copy-btn" data-copy-target="addr-mjpeg-url">复制链接</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="live-telemetry-col">
+            <div class="live-stat-grid">
+              <div class="lstat"><div class="lstat-k">实时帧率</div><div id="ls-fps" class="lstat-v accent">-- fps</div><div id="ls-interval" class="lstat-s">帧间隔 -- ms</div></div>
+              <div class="lstat"><div class="lstat-k">实时码率</div><div id="ls-kbps" class="lstat-v gold">-- kbps</div><div id="ls-bytes" class="lstat-s">累计 0 KB</div></div>
+              <div class="lstat"><div class="lstat-k">编码格式 / 档次</div><div id="ls-codec" class="lstat-v">--</div><div id="ls-profile" class="lstat-s">Profile: --</div></div>
+              <div class="lstat"><div class="lstat-k">源分辨率 / 像素格式</div><div id="ls-res" class="lstat-v">--</div><div id="ls-pix" class="lstat-s">pix_fmt: --</div></div>
+              <div class="lstat"><div class="lstat-k">累计帧 / IDR / GOP</div><div id="ls-frames" class="lstat-v">0</div><div id="ls-idr" class="lstat-s">IDR: 0 · GOP: --</div></div>
+              <div class="lstat"><div class="lstat-k">首帧延迟 / 运行时长</div><div id="ls-first" class="lstat-v">-- ms</div><div id="ls-uptime" class="lstat-s">Uptime: 0s · 观看: 0</div></div>
+            </div>
+            <div class="live-chart-wrap">
+              <div class="live-chart-title">实时 FPS &amp; 码率 (kbps) 滚动曲线 (最近 60 秒)</div>
+              <div id="chart-live-telemetry" class="chart-live"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-teal">
+          <div class="kpi-label">全系统实测峰值内存 (REAL)</div>
+          <div class="kpi-val">18.76 <span class="kpi-unit">MB</span></div>
+          <div class="kpi-sub">硬红线 27.00 MB · 预留 <b>8.24 MB</b> 客户余量</div>
+        </div>
+        <div class="kpi-card kpi-blue">
+          <div class="kpi-label">实时视频编码 (VI→ISP→VPSS→VENC)</div>
+          <div class="kpi-val">30.0 <span class="kpi-unit">fps</span></div>
+          <div class="kpi-sub">H.264 / H.265 热切换 · 1080p · ffmpeg <b>0 错误</b></div>
+        </div>
+        <div class="kpi-card kpi-gold">
+          <div class="kpi-label">洁净室 FEMACv2 + lwIP 2.1</div>
+          <div class="kpi-val">94.72 <span class="kpi-unit">Mbps</span></div>
+          <div class="kpi-sub">TCP TX 99.8% 线速 · RX 78.40M · Ping 0.446 ms</div>
+        </div>
+        <div class="kpi-card kpi-green">
+          <div class="kpi-label">纯裸机 ELF 静态体积 / SVC</div>
+          <div class="kpi-val">2.82 <span class="kpi-unit">MB</span></div>
+          <div class="kpi-sub">Linux SVC 指令 <b>0 条</b> · 纯 VFPv4 硬件数学库</div>
+        </div>
+        <div class="kpi-card kpi-purple">
+          <div class="kpi-label">GICv2 硬件媒体中断交付</div>
+          <div class="kpi-val">100 <span class="kpi-unit">%</span></div>
+          <div class="kpi-sub">Core 1 BH 1:1 交付 2735+ 次 · coal=0 · 0 异常</div>
+        </div>
+        <div class="kpi-card kpi-chalk">
+          <div class="kpi-label">双 Sensor 单镜像兼容</div>
+          <div class="kpi-val">2 <span class="kpi-unit">Sensors</span></div>
+          <div class="kpi-sub">OS04D10 (2L) + CS5186 (4L) · GPIO7_1=1 + GXA543U</div>
+        </div>
+      </div>
+
+      <div class="cs5186-jump-banner">
+        <div>
+          <span class="badge-real">NEW · CS5186 双 ISO 实板数据已入库</span>
+          <span class="jump-text">已收录 <b>昨晚极暗光静态 ISO 3,276,750</b>（真 4K@15fps 噪点 <b>43.9× ↓</b> · 1080p 码率 <b>-35.3%</b>）与 <b>今日亮光剧烈运动 ISO 100</b>（静态抑振 <b>-62.2%</b> · 锐度 <b>+25.3%</b> · <b>0 鬼影 / 66ms 回清</b> · <b>602,967 帧 0 丢帧</b>）</span>
+        </div>
+        <button id="btn-jump-cs5186" class="btn btn-accent">查看 CS5186 双 ISO 实测 →</button>
+      </div>
+
+      <!-- Interactive 27MB MMU Memory Map -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>27.00 MB 三分区物理内存与 MMU 双视图硬墙图谱</h2>
+            <p class="hint">点击任意分区或 Cached 别名映射，查看精确物理地址、页表缓存属性与实板占用明细（数据来源：<code>m3_h265_verify_v4.log</code>）</p>
+          </div>
+          <span class="badge-real">MEASURED · REAL SILICON</span>
+        </div>
+        <div class="mem-svg-wrap">
+          <svg id="mmu-map-svg" viewBox="0 0 1160 220" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+        <div id="mmu-inspector" class="inspector-strip"></div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>M1 → M3 全阶段内存峰值演化 (MB)</h2>
+              <p class="hint">红虚线为 27.00 MB MMU 硬件未映射红线，全过程留有 8.24 MB 安全余量</p>
+            </div>
+          </div>
+          <div id="chart-mem-evolution" class="chart-med"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Partition C 实板 24 块 MMZ 分布 (14.82 / 20.00 MB)</h2>
+              <p class="hint">悬停任意块查看精确物理地址、NC/CACHED 属性与模块归属</p>
+            </div>
+          </div>
+          <div id="chart-mmz-treemap" class="chart-med"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: CS5186 4K & 3DNR DUAL-ISO BENCHMARKS ==================== -->
+    <section id="tab-cs5186" class="tab-panel">
+      <!-- Scenario Switcher & Headline -->
+      <div class="card cs-hero-card">
+        <div class="card-head">
+          <div>
+            <h2>CS5186 真 4K@15fps &amp; <code>OT_NR_V2</code> 12 档自动 ISO 双场景实板复盘</h2>
+            <p class="hint">同一套 <code>cs5186_3dnr_param.h</code> 12 档 Auto-ISO 参数（<code>100..204800</code> · <code>pp.gamma_en=0, ca_en=0</code>），无人工干预直测极端低照度与明亮剧烈运动两极工况</p>
+          </div>
+          <div class="iso-switch-group" role="group" aria-label="ISO Scenario Switcher">
+            <button class="btn btn-accent iso-switch-btn" data-iso="both">双 ISO 同屏总览</button>
+            <button class="btn iso-switch-btn" data-iso="dark">暗光极噪 · ISO 3,276,750 (昨晚)</button>
+            <button class="btn iso-switch-btn" data-iso="bright">亮光剧烈运动 · ISO 100 (今日)</button>
+          </div>
+        </div>
+
+        <div id="cs-kpi-grid" class="kpi-grid" style="margin-bottom:0;"></div>
+      </div>
+
+      <!-- Dual-ISO Executive Comparison & Interactive Charts -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>双极端 ISO 工况横向对照：极暗静态 vs 明亮剧烈运动 (<code>REAL SILICON</code>)</h2>
+            <p class="hint">实证 <code>BNR-TNR + VI Temporal 3DNR (OT_NR_V2)</code> 在 32,767× 增益跨度下同时满足“极暗压噪去彩条”与“亮光提锐零鬼影”</p>
+          </div>
+          <span class="badge-real">3840×2160@15fps H.265 Main · 100% MEASURED</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>评估维度</th>
+                <th>昨晚 · 极端暗光静态 (<code>ISO 3,276,750</code>)</th>
+                <th>今日 · 室内亮光剧烈运动 (<code>ISO 100</code>)</th>
+                <th>工程结论</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>曝光 / 增益遥测</td>
+                <td><code>again=16384 · dgain=65535 · ispdg=32768</code><br><small style="color:var(--manim-muted);">exp = 66,489 µs (66.5 ms 满帧曝光)</small></td>
+                <td><code>again=1024 · dgain=1024 · ispdg=1024</code><br><small style="color:var(--manim-muted);">exp = 267 µs (0.27 ms 超短快门)</small></td>
+                <td>跨越 <b>32,767×</b> 真实感光度极值，自动切换 <code>ISO=100</code> 与 <code>ISO=204800</code> 边界档</td>
+              </tr>
+              <tr>
+                <td>4K 静态帧间噪点 <code>TempMAD Y</code></td>
+                <td>OFF <code>0.615</code> → Full PQ <span class="tag-green">0.014 (43.9× ↓, -97.7%)</span><br><small style="color:var(--manim-muted);">亮窗区 LitTemp Y: 6.844 → 0.127 (53.9× ↓)</small></td>
+                <td>墙面 OFF <code>0.889</code> → Full PQ <span class="tag-green">0.336 (-62.2%)</span><br><small style="color:var(--manim-muted);">天花板木纹: 2.383 → 0.881 (-63.0%)</small></td>
+                <td>双 ISO 下均显著压制时域呼吸抖动；暗光压噪近两个数量级</td>
+              </tr>
+              <tr>
+                <td>色度噪点 / 彩条抑制</td>
+                <td>4K <code>TempMAD UV</code>: <code>0.500 → 0.023 (-95.4%)</code><br><small style="color:var(--manim-muted);">窗帘绿紫彩条 UVstd: 8.44 → 4.45 (-47.3%)</small></td>
+                <td>墙面 <code>TempMAD UV</code>: <code>0.182 → 0.078 (-57.1%)</code><br><small style="color:var(--manim-muted);">运动尾迹色度残留 Wake UV: 5.85 → 4.09</small></td>
+                <td>BNR-TNR + 时域色度滤波彻底消除低照度彩斑，且不引入亮光拖色</td>
+              </tr>
+              <tr>
+                <td>纹理锐度 <code>Sobel P95</code></td>
+                <td>1080p 窗框边缘保留 <code>56.40</code>（对比无噪基准 <code>64.71</code>）；4K 1:1 窗格清晰无涂抹</td>
+                <td>墙面 <span class="tag-green">141.48 → 165.65 (+17.1%)</span><br><small style="color:var(--manim-muted);">天花板 418.05 → 523.79 (+25.3%)；<span style="color:var(--manim-red);">Spatial V2 -35.3% 偏糊</span></small></td>
+                <td>Full PQ 时域多帧收敛反增有效信噪比与锐度；纯空域 V2 在 ISO 100 过平滑</td>
+              </tr>
+              <tr>
+                <td>编码码率节省 (H.265 VBR/CBR)</td>
+                <td>1080p: <code>2039.4 → 1319.0 kbps</code> (<span class="tag-green">-35.3%</span>)<br><small style="color:var(--manim-muted);">4K (4M 限码): 4041 → 3951 kbps (QP 大幅下降)</small></td>
+                <td>剧烈挥舞 4K: <code>4306.5 → 3984.9 kbps</code> (<span class="tag-green">-7.5%</span>)<br><small style="color:var(--manim-muted);">温和运动 4K: 4053 → 3970 kbps</small></td>
+                <td>压掉无效高频噪点后，同等 4 Mbps 码率下细节带宽大幅释放</td>
+              </tr>
+              <tr>
+                <td>剧烈运动鬼影 / 尾迹回清</td>
+                <td>静态极暗场（验证 <code>BNR-TNR × Temporal 3DNR</code> 协同边界）</td>
+                <td>黄物挥舞占画 <code>10.64%</code> (<code>P99 ΔY=111</code>)<br><small style="color:var(--manim-muted);">移开后 <b>1 帧 (66ms) 回清</b>: <code>wake t+1 = 0.95 &lt; OFF 1.44</code></small></td>
+                <td><span class="tag-green">0 黄色鬼影 · 0 拖色</span>；单帧动态模糊与 3DNR OFF 一致（属光学快门模糊）</td>
+              </tr>
+              <tr>
+                <td>实时内存 &amp; 烤机稳定性</td>
+                <td>4K Bare <code>43.39 MB</code> · 4K Full PQ <span class="tag-blue">55.28 MB</span><br><small style="color:var(--manim-muted);">Peak 55.35 MB (适配 64MB DDR) · SEG_COMPACT 省 7.88 MB</small></td>
+                <td>连续烤机 <span class="tag-green">11+ 小时 · 602,967 帧 · 15.6 GB</span><br><small style="color:var(--manim-muted);">VI 负载 67% · over_load=0 · rc_skip=0 · 0 丢帧</small></td>
+                <td>64 MB DDR 可稳跑真 4K@15fps Full PQ，27 MB 墙留给 OS04D10/1080p 轻量场景</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 id="cs-chart-noise-title">双 ISO 三模式核心客观指标对比</h2>
+              <p id="cs-chart-noise-hint" class="hint">对比 3DNR OFF / Spatial V2 / Full PQ 在噪点抑制、锐度保持与码率上的实测差异</p>
+            </div>
+          </div>
+          <div id="chart-cs5186-iso-compare" class="chart-med"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>全配置分模块实测内存阶梯 (MB · 27 MB vs 64 MB 门禁)</h2>
+              <p class="hint">覆盖 OS04D10 1080p30 → CS5186 1080p15 3DNR → CS5186 真 4K15 (<code>SEG_COMPACT</code> 省 7.88 MB)</p>
+            </div>
+          </div>
+          <div id="chart-cs5186-ram-budget" class="chart-med"></div>
+        </div>
+      </div>
+
+      <!-- ==================== SECTION A: DARK-ROOM ISO 3,276,750 ==================== -->
+      <div id="cs-sec-dark" class="cs-section-block">
+        <div class="cs-sec-divider dark">
+          <span class="cs-sec-pill dark">SCENE A · 昨晚实测</span>
+          <h3>极端暗光静态 · <code>ISO = 3,276,750</code> (<code>again=16384 · dgain=65535 · ispdg=32768 · exp=66.5ms</code>)</h3>
+        </div>
+
+        <!-- 4K15 Dark Table -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>A1. 真 4K@15fps (<code>3840×2160</code> H.265 Main) 内存压缩与 Full PQ 实测</h2>
+              <p class="hint">数据来源：<code>logs/m3_cs5186_4k15_bench.log</code> · 硬件规律实证：Hi3516CV610 分块输入 (<code>W&gt;3200</code>) 不支持 VPSS-VENC Wrap，但支持 <code>VPSS CHN0 SEG_COMPACT</code> 直省 <b>7.88 MB</b></p>
+            </div>
+            <span class="badge-real">FITS 64 MB DDR · 15.0 FPS 0 DROPS</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>工况</th>
+                  <th>VPSS 压缩 / 降噪配置</th>
+                  <th>VB 池 (2×4K)</th>
+                  <th>MMZ 占用</th>
+                  <th>整机 Live RAM</th>
+                  <th>帧率 / 码率</th>
+                  <th>TempMAD Y</th>
+                  <th>亮窗 LitTemp Y</th>
+                  <th>TempMAD UV</th>
+                  <th>窗帘彩条 UVstd</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>4K-A</code></td>
+                  <td><code>SEG_COMPACT</code> + 3DNR OFF</td>
+                  <td><code>16,244 KB</code></td>
+                  <td><code>40,424 KB</code></td>
+                  <td><b>43.39 MB</b></td>
+                  <td>15.0 fps · 4041.1k</td>
+                  <td>0.615</td>
+                  <td>6.844</td>
+                  <td>0.500</td>
+                  <td>8.44</td>
+                </tr>
+                <tr>
+                  <td><code>4K-B</code></td>
+                  <td><code>SEG_COMPACT</code> + Spatial V2</td>
+                  <td><code>16,244 KB</code></td>
+                  <td><code>40,428 KB (+4K)</code></td>
+                  <td><b>43.42 MB</b></td>
+                  <td>15.0 fps · 4158.0k</td>
+                  <td>0.598</td>
+                  <td>6.620 <small>(LitHF -13.6%)</small></td>
+                  <td>0.512</td>
+                  <td>8.54</td>
+                </tr>
+                <tr>
+                  <td><code>4K-D</code></td>
+                  <td><code>LINEAR</code> (非压缩) + 3DNR OFF</td>
+                  <td><code>24,300 KB</code> <span class="tag-gold">(+7.88M)</span></td>
+                  <td><code>48,488 KB</code></td>
+                  <td><b>51.26 MB</b></td>
+                  <td>14.9 fps · 4050k</td>
+                  <td>--</td>
+                  <td>--</td>
+                  <td>--</td>
+                  <td>--</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><code>4K-C ★</code></td>
+                  <td><b><code>SEG_COMPACT</code> + Full PQ (BNR-TNR + Temporal V2)</b></td>
+                  <td><code>16,244 KB</code></td>
+                  <td><code>52,604 KB</code> <small>(Peak 55.35M)</small></td>
+                  <td><span class="tag-green">55.28 MB</span></td>
+                  <td><b>15.0 fps · 3951.0k</b></td>
+                  <td><span class="tag-green">0.014 (43.9× ↓)</span></td>
+                  <td><span class="tag-green">0.127 (53.9× ↓)</span></td>
+                  <td><span class="tag-green">0.023 (21.7× ↓)</span></td>
+                  <td><span class="tag-green">4.45 (-47.3%)</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout-tip">
+            <b>4K 内存拆解（<code>4K-C Full PQ = 55.28 MB</code>）：</b>OS+堆+DMA <code>3.92 MB</code> + VB 2×4K COMPACT <code>15.86 MB</code> + VENC (<code>rcn0 9.81M + stm0 1.99M + misc 0.40M</code>) <code>12.20 MB</code> + VI 3DNR Ref (<code>FRAME</code> 压缩) <code>8.08 MB</code> + BNR-TNR <code>3.81 MB</code> + VI 4K RAW + ISP (<code>vi_one_buf_pool 9.89M + ISP 1.52M</code>) <code>11.41 MB</code>，64 MB DDR 实余 <b>8.65 MB</b>（<code>over_load=0, rc_skip=0</code>）。
+          </div>
+        </div>
+
+        <!-- 1080p15 2x3 Factorial Matrix -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>A2. 1080p@15fps H.265 <code>2×3</code> 因子对照矩阵：揭示 BNR-TNR × VI Temporal 超线性协同</h2>
+              <p class="hint">数据来源：<code>logs/m3_cs5186_3dnr_full_bench.log</code> &amp; <code>m3_cs5186_3dnr_bnron_matrix.log</code> · 另实测非压缩参考帧 <code>norm_none</code> 使 <code>vi(0)_3dnr_ref0</code> 从 <code>7,740 KB → 13,368 KB (+5.50 MB)</code></p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>编号</th>
+                  <th>ISP BNR 模式</th>
+                  <th>VI 3DNR 模式</th>
+                  <th>MMZ (增量)</th>
+                  <th>Live RAM</th>
+                  <th>码率 (kbps)</th>
+                  <th>TempMAD Y</th>
+                  <th>LitTemp Y</th>
+                  <th>TempMAD UV</th>
+                  <th>LitHF Y</th>
+                  <th>窗帘 UVstd</th>
+                  <th>边缘锐度</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>A0</code></td>
+                  <td>BNR-2D (OFF)</td>
+                  <td>OFF</td>
+                  <td><code>21,248 KB</code> (基线)</td>
+                  <td>24.66 MB</td>
+                  <td>2039.4</td>
+                  <td>0.724</td>
+                  <td>6.157</td>
+                  <td>0.645</td>
+                  <td>0.598</td>
+                  <td>8.33</td>
+                  <td>64.71</td>
+                </tr>
+                <tr>
+                  <td><code>A1</code></td>
+                  <td>BNR-2D (OFF)</td>
+                  <td>Spatial V2</td>
+                  <td><code>21,252 KB (+4K)</code></td>
+                  <td>24.69 MB</td>
+                  <td>2043.7</td>
+                  <td>0.714</td>
+                  <td>6.017</td>
+                  <td>0.660</td>
+                  <td>0.491 <small>(-17.9%)</small></td>
+                  <td>8.41</td>
+                  <td>63.16</td>
+                </tr>
+                <tr>
+                  <td><code>A2</code></td>
+                  <td>BNR-2D (OFF)</td>
+                  <td>Temporal V2 (FRAME)</td>
+                  <td><code>29,524 KB (+8.08M)</code></td>
+                  <td>32.78 MB</td>
+                  <td>2060.2</td>
+                  <td>0.170 <small>(-76.5%)</small></td>
+                  <td>1.790 <small>(-70.9%)</small></td>
+                  <td>0.629</td>
+                  <td>0.497</td>
+                  <td>7.85</td>
+                  <td>52.91</td>
+                </tr>
+                <tr>
+                  <td><code>B0</code></td>
+                  <td>BNR-TNR (ON)</td>
+                  <td>OFF</td>
+                  <td><code>25,156 KB (+3.81M)</code></td>
+                  <td>28.52 MB</td>
+                  <td>1956.4</td>
+                  <td><span class="tag-red">2.601</span></td>
+                  <td>6.768</td>
+                  <td>0.557</td>
+                  <td>1.848</td>
+                  <td>7.38</td>
+                  <td>100.56</td>
+                </tr>
+                <tr>
+                  <td><code>B1</code></td>
+                  <td>BNR-TNR (ON)</td>
+                  <td>Spatial V2</td>
+                  <td><code>25,156 KB (+3.81M)</code></td>
+                  <td>28.52 MB</td>
+                  <td>2015.8</td>
+                  <td>2.135</td>
+                  <td>4.548</td>
+                  <td>0.577</td>
+                  <td>0.677 <small>(-63.4% vs B0)</small></td>
+                  <td>7.47</td>
+                  <td>73.43</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><code>B2 ★</code></td>
+                  <td><b>BNR-TNR (ON)</b></td>
+                  <td><b>Temporal V2 (FRAME)</b></td>
+                  <td><code>33,428 KB (+11.89M)</code></td>
+                  <td><span class="tag-blue">36.56 MB</span></td>
+                  <td><span class="tag-green">1319.0 (-35.3%)</span></td>
+                  <td><span class="tag-green">0.023 (31.5× ↓)</span></td>
+                  <td><span class="tag-green">0.115 (53.5× ↓)</span></td>
+                  <td><span class="tag-green">0.022 (29.3× ↓)</span></td>
+                  <td>0.638</td>
+                  <td><span class="tag-green">4.38 (-47.4%)</span></td>
+                  <td>56.40</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout-tip">
+            <b>核心发现：</b>单独开启 <code>BNR-TNR (B0)</code> 因未匹配后级时域参考会使表面颗粒噪声放大至 <code>2.601</code>；单独开启 <code>VI Temporal (A2)</code> 无法消除色度彩条（<code>TempMAD UV</code> 停在 <code>0.629</code>、码率不降）。只有 <b><code>B2 = BNR-TNR + VI Temporal V2</code></b> 联手，才能触发超线性降噪协同：亮度噪声 <b>31.5× ↓</b>、色度噪声 <b>29.3× ↓</b>、码率直降 <b>35.3%</b>、绿紫彩条彻底消失！
+          </div>
+        </div>
+
+        <!-- Dark Visual Gallery -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>A3. 暗光 ISO 3,276,750 实拍图谱（点击任意图片全屏 1:1 放大）</h2>
+              <p class="hint">由实板 H.265 裸流无损解帧拼接，直观展示 4K 1:1 原生裁切与 1080p 2×3 因子矩阵的彩条消除效果</p>
+            </div>
+          </div>
+          <div class="gallery-grid">
+            <div class="gallery-card">
+              <div class="frame-head">
+                <span class="tag-green">真 4K@15fps · 3 模式 1:1 原生像素对比 (ISO 3,276,750)</span>
+                <span class="mono-stat">OFF vs Spatial V2 vs Full PQ · 点击放大</span>
+              </div>
+              <div class="gallery-img-wrap">
+                <img class="zoomable-img" src="./media/cs5186_4k_dark.jpg" data-caption="CS5186 真 4K@15fps 暗光 ISO 3,276,750 — OFF / Spatial V2 / Full PQ (TempMAD Y 43.9× ↓, 55.28 MB)" alt="CS5186 4K15 Dark 3-way compare" />
+              </div>
+              <div class="frame-meta">
+                <span>文件：<code>logs/cs5186_4k15_compare.jpg</code></span>
+                <span>4K Full PQ <code>TempMAD Y = 0.014 (43.9× ↓)</code> · 窗帘彩条消失</span>
+              </div>
+            </div>
+            <div class="gallery-card">
+              <div class="frame-head">
+                <span class="tag-blue">1080p@15fps · 2×3 因子矩阵 6 路对比 + 窗/帘 2× 放大</span>
+                <span class="mono-stat">A0/A1/A2 vs B0/B1/B2 · 点击放大</span>
+              </div>
+              <div class="gallery-img-wrap">
+                <img class="zoomable-img" src="./media/cs5186_3dnr_6way.jpg" data-caption="CS5186 1080p15 暗光 ISO 3,276,750 — 2×3 因子矩阵 6 路全景与 2× 放大 (B2 码率 -35.3%, TempMAD Y 31.5× ↓)" alt="CS5186 1080p 6-way 3DNR factorial compare" />
+              </div>
+              <div class="frame-meta">
+                <span>文件：<code>logs/cs5186_3dnr_6way_compare.jpg</code></span>
+                <span>B2 <code>1319.0 kbps (-35.3%)</code> · <code>Curtain UVstd 8.33 → 4.38</code></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== SECTION B: BRIGHT MOTION ISO 100 ==================== -->
+      <div id="cs-sec-bright" class="cs-section-block">
+        <div class="cs-sec-divider bright">
+          <span class="cs-sec-pill bright">SCENE B · 今日实测</span>
+          <h3>室内亮光 + 剧烈运动 · <code>ISO = 100</code> (<code>again=1024 · dgain=1024 · ispdg=1024 · exp=267µs</code> · 真 4K@15fps)</h3>
+        </div>
+
+        <div class="two-col">
+          <!-- B1 Fixed Static ROI Table -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>B1. 固定坐标静态背景 ROI 实测（Run 1 · 苹果对苹果）</h2>
+                <p class="hint">来源：<code>logs/m3_cs5186_4k_bright_motion.log</code> · 墙面 ROI <code>[2950..3650×50..450]</code> &amp; 天花板木纹 ROI <code>[50..750×50..450]</code></p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>模式 (4K15)</th>
+                    <th>码率</th>
+                    <th>墙面 TempMAD Y / UV</th>
+                    <th>墙面 Sobel P95</th>
+                    <th>天花板 TempMAD Y</th>
+                    <th>天花板 Sobel P95</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>3DNR OFF</code></td>
+                    <td>4053k</td>
+                    <td>0.889 / 0.182</td>
+                    <td>141.48</td>
+                    <td>2.383</td>
+                    <td>418.05</td>
+                  </tr>
+                  <tr>
+                    <td><code>Spatial V2</code></td>
+                    <td>4021k</td>
+                    <td>0.802 (-9.8%) / 0.191</td>
+                    <td><span class="tag-red">91.47 (-35.3%)</span></td>
+                    <td><span class="tag-gold">3.899</span></td>
+                    <td>427.41</td>
+                  </tr>
+                  <tr class="row-highlight">
+                    <td><code>Full PQ ★</code></td>
+                    <td><b>3970k</b></td>
+                    <td><span class="tag-green">0.336 (-62.2%)</span> / <span class="tag-green">0.078 (-57.1%)</span></td>
+                    <td><span class="tag-green">165.65 (+17.1%)</span></td>
+                    <td><span class="tag-green">0.881 (-63.0%)</span></td>
+                    <td><span class="tag-green">523.79 (+25.3%)</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="callout-warn">
+              <b>如实披露（Spatial V2 局限）：</b>纯空域 <code>Spatial V2</code> 在 <code>ISO = 100</code> 低噪亮光下无时域参考，空域滤波反而把墙面锐度抹掉 <b>-35.3%</b>（<code>141.48 → 91.47</code>）。而 <b>Full PQ (Temporal V2)</b> 靠多帧时间收敛压掉 <code>62%–63%</code> 抖动，同时释放出 <b>+17.1% ~ +25.3%</b> 更扎实的强边缘锐度！
+            </div>
+          </div>
+
+          <!-- B2 Vigorous High-Contrast Motion Torture Test -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>B2. 剧烈高反差运动极限测试（Run 2 · 黄物挥舞 × 深棕毛衣）</h2>
+                <p class="hint">来源：<code>logs/m3_cs5186_4k_fast_motion.log</code> · <code>8.5%–11.9%</code> 画面高速运动，峰值 <code>P99 ΔY = 100–128</code></p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>模式 (4K15)</th>
+                    <th>运动像素占比 / P99 ΔY</th>
+                    <th>码率 (kbps)</th>
+                    <th>StaticBG MAD</th>
+                    <th>尾迹 Wake UV</th>
+                    <th>1 帧回清 Wake t+1 Y</th>
+                    <th>ROI 边缘 P90</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>3DNR OFF</code></td>
+                    <td>11.86% / 128.0</td>
+                    <td>4306.5</td>
+                    <td>0.283</td>
+                    <td>5.85</td>
+                    <td>1.44</td>
+                    <td>基线</td>
+                  </tr>
+                  <tr>
+                    <td><code>Spatial V2</code></td>
+                    <td>8.45% / 100.0</td>
+                    <td>4202.5</td>
+                    <td>0.453</td>
+                    <td>6.43</td>
+                    <td>1.42</td>
+                    <td>47.71</td>
+                  </tr>
+                  <tr class="row-highlight">
+                    <td><code>Full PQ ★</code></td>
+                    <td>10.64% / 111.0</td>
+                    <td><span class="tag-green">3984.9 (-7.5%)</span></td>
+                    <td><span class="tag-green">0.263</span></td>
+                    <td><span class="tag-green">4.09</span></td>
+                    <td><span class="tag-green">0.95 (66ms 净清)</span></td>
+                    <td><span class="tag-green">53.88 (+12.9%)</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="callout-tip">
+              <b>运动拖影结论 &amp; 11h+ 烤机背书：</b>高饱和黄物从深棕毛衣上高速掠过后，<b>下一帧（66 ms）背景立即恢复净清</b>（<code>wake_t1_settle_y = 0.95 &lt; OFF 1.44</code>），<b>0 黄色残影 / 0 拖色</b>；单帧内的挥动模糊在 <code>Full PQ</code> 与 <code>3DNR OFF</code> 中完全一致（属快门积分模糊，非 3DNR 拖尾）。同机连续 4K15 烤机 <b>602,967 帧 / 15.6 GB / 11+ 小时</b>，VI 负载 67%，<b>0 错误 / 0 丢帧</b>。
+            </div>
+          </div>
+        </div>
+
+        <!-- Bright Motion Visual Proof Gallery -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>B3. 亮光 ISO 100 剧烈运动 1:1 真 4K 视觉实证（点击全屏放大细看像素）</h2>
+              <p class="hint">聚焦高速高反差目标的连续 5 帧 1:1 裁切、4× 尾迹残留热力图与静态背景 1:1 锐度对比</p>
+            </div>
+          </div>
+
+          <!-- Full-width hero 5-frame strip -->
+          <div class="gallery-card gallery-hero" style="margin-bottom:16px;">
+            <div class="frame-head">
+              <span class="tag-gold">★ 剧烈挥舞 5 连续帧 1:1 真 4K 对比条：Full PQ (上) vs 3DNR OFF (下)</span>
+              <span class="mono-stat">t → t+4 (间隔 66.7ms) · 0 黄色鬼影 · 1 帧回清 · 点击全屏放大</span>
+            </div>
+            <div class="gallery-img-wrap">
+              <img class="zoomable-img" src="./media/cs5186_4k_fm_5frame.jpg" data-caption="CS5186 4K15 亮光 ISO 100 剧烈挥舞 5 连续帧 1:1 原始像素条 — 上行 Full PQ，下行 3DNR OFF：0 黄色拖色、移开后 1 帧 (66ms) 完整回清" alt="CS5186 4K fast motion 5-frame 1:1 strip" />
+            </div>
+            <div class="frame-meta">
+              <span>文件：<code>logs/cs5186_4k_fast_motion_5frame_strip.jpg</code></span>
+              <span>证据：单帧挥动模糊与 <code>3DNR OFF</code> 同步，移开区域下一帧即恢复深棕毛衣净底，无任何历史残像</span>
+            </div>
+          </div>
+
+          <div class="gallery-grid gallery-grid-3">
+            <div class="gallery-card">
+              <div class="frame-head">
+                <span class="tag-green">剧烈运动 3 模式 + 4× 尾迹残留热力图</span>
+                <span class="mono-stat">Wake t+1: 0.95 vs 1.44</span>
+              </div>
+              <div class="gallery-img-wrap">
+                <img class="zoomable-img" src="./media/cs5186_4k_fm_cmp.jpg" data-caption="CS5186 4K15 剧烈运动 3 模式全景与 4× 尾迹残留热力图 (OFF / Spatial V2 / Full PQ)" alt="CS5186 4K fast motion 3-way compare" />
+              </div>
+              <div class="frame-meta">
+                <span><code>cs5186_4k_fast_motion_compare.jpg</code></span>
+                <span>码率 <b>-7.5%</b> · Wake UV <code>4.09</code></span>
+              </div>
+            </div>
+            <div class="gallery-card">
+              <div class="frame-head">
+                <span class="tag-blue">亮光运动 3 模式 + 静态天花板/墙面 1:1</span>
+                <span class="mono-stat">锐度 +17.1% / +25.3%</span>
+              </div>
+              <div class="gallery-img-wrap">
+                <img class="zoomable-img" src="./media/cs5186_4k_bm_cmp.jpg" data-caption="CS5186 4K15 亮光 ISO 100 3 模式对比 + 静态墙面/天花板 1:1 裁切 (Full PQ 抑振 -62.2% 且锐度 +25.3%，Spatial V2 -35.3% 偏软)" alt="CS5186 4K bright motion 3-way compare" />
+              </div>
+              <div class="frame-meta">
+                <span><code>cs5186_4k_bright_motion_compare.jpg</code></span>
+                <span>清晰对比 Spatial V2 偏糊 vs Full PQ 锐利</span>
+              </div>
+            </div>
+            <div class="gallery-card">
+              <div class="frame-head">
+                <span class="tag-gold">Full PQ 连续 3 帧 1:1 手腕/表带特写</span>
+                <span class="mono-stat">温和运动零重影</span>
+              </div>
+              <div class="gallery-img-wrap">
+                <img class="zoomable-img" src="./media/cs5186_4k_bm_triplet.jpg" data-caption="CS5186 4K15 亮光 ISO 100 Full PQ 连续 3 帧 1:1 裁切 — 运动手腕与表带边缘清晰零重影" alt="CS5186 4K bright motion Full PQ triplet" />
+              </div>
+              <div class="frame-meta">
+                <span><code>cs5186_4k_bright_motion_triplet_fullpq.jpg</code></span>
+                <span><code>OT_NR_V2</code> 运动检测准确切入空域保护</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: TIMELINE & 6 PITFALLS ==================== -->
+    <section id="tab-pitfalls" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>M1 → M4 带起全过程演进时间轴</h2>
+            <p class="hint">从零裸机启动到 18.76 MB 双核 H.264/H.265 实时推流的 8 个关键节点（全部无损 DDR RAM 实板验证）</p>
+          </div>
+        </div>
+        <div id="milestone-timeline" class="timeline-track"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>6 大硬核实板踩坑深度复盘</h2>
+            <p class="hint">还原每一次板端报错现场、汇编/寄存器级根因、架构级根治技巧与实测前后对比</p>
+          </div>
+          <div id="pitfall-filters" class="filter-bar"></div>
+        </div>
+        <div id="pitfall-list" class="pitfall-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: SW1301 CIRCUIT SIMULATOR ==================== -->
+    <section id="tab-hardware" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Sunniwell CV610 拨码开关 <code>SW1301</code> 交互式硬件电路仿真器</h2>
+            <p class="hint">依据主板原理图 <code>Sunniwell CV610 DevBoard_SCH.pdf</code>（第 8/15/17/18 页）与 <code>LCD ExtBoard_SCH.pdf</code> 实绘；点击切换拨码实时观察 <code>U6818</code> / <code>U6819</code> / <code>GXA543U (0x70)</code> 通路变化</p>
+          </div>
+          <div class="preset-btns">
+            <button class="btn" data-preset="s1">场景一: 双屏+单摄</button>
+            <button class="btn btn-accent" data-preset="s2">场景二: 单屏+双摄/CS5186 (推荐)</button>
+            <button class="btn" data-preset="s3">场景三: TF卡+双摄</button>
+          </div>
+        </div>
+
+        <div class="dip-layout">
+          <div class="dip-control-box">
+            <div class="dip-silkscreen">
+              <div class="silk-title">SW1301 丝印对照</div>
+              <table>
+                <tr><th>SW</th><th>MIPI (2)</th><th>SDIO (1)</th></tr>
+                <tr><td>↑ OFF (1)</td><td>40P</td><td>40P</td></tr>
+                <tr><td>↓ ON (0)</td><td>MIPI</td><td>SD</td></tr>
+              </table>
+            </div>
+            <div class="dip-switches">
+              <div class="dip-col">
+                <div class="dip-num">SW1301-2</div>
+                <div class="dip-net">MIPI_SEL</div>
+                <button id="toggle-sw2" class="dip-btn on" type="button">
+                  <span class="dip-pos-top">↑ OFF</span>
+                  <span class="dip-knob"></span>
+                  <span class="dip-pos-bot">↓ ON</span>
+                </button>
+                <div id="sw2-state-txt" class="dip-val">↓ ON (GND=0)</div>
+              </div>
+              <div class="dip-col">
+                <div class="dip-num">SW1301-1</div>
+                <div class="dip-net">SDIO0_SEL</div>
+                <button id="toggle-sw1" class="dip-btn off" type="button">
+                  <span class="dip-pos-top">↑ OFF</span>
+                  <span class="dip-knob"></span>
+                  <span class="dip-pos-bot">↓ ON</span>
+                </button>
+                <div id="sw1-state-txt" class="dip-val">↑ OFF (3.3V=1)</div>
+              </div>
+            </div>
+            <div id="dip-compat-matrix" class="compat-list"></div>
+          </div>
+
+          <div class="circuit-svg-box">
+            <svg id="circuit-svg" viewBox="0 0 820 420" preserveAspectRatio="xMidYMid meet"></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head">
+            <h2>双 Sensor 单镜像硬件参数对照</h2>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>维度</th><th>OmniVision OS04D10 (当前在板)</th><th>CS5186 (最终目标)</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>分辨率 / 帧率 / 位宽</td><td><code>2560×1440 @ 30fps</code> RAW10</td><td><code>3840×2160 @ 15fps</code> RAW10 (<code>sns_mode=0</code>)</td></tr>
+                <tr><td>MIPI Lane 映射</td><td>2-Lane <code>{0, 2, -1, -1}</code> (直连 J4)</td><td>4-Lane <code>{0, 1, 2, 3}</code> (需 2 合 1 转接板合并 J4+J6)</td></tr>
+                <tr><td>MCLK 主时钟</td><td><code>24 MHz</code> (<code>CRG_SNS0 = 0x4010</code>)</td><td><code>27 MHz</code> (<code>CRG_SNS0 = 0xA010</code>)</td></tr>
+                <tr><td>I2C0 地址与位宽</td><td>7-bit <code>0x3C</code> (8-bit <code>0x78</code>) · 1B+1B</td><td>7-bit <code>0x03</code> (8-bit <code>0x06</code>) · 4B+4B</td></tr>
+                <tr><td>ISP Bayer 相位</td><td><code>OT_ISP_BAYER_BGGR</code> (实板验准)</td><td><code>OT_ISP_BAYER_GRBG</code> (社区确认)</td></tr>
+                <tr><td>Pin 45 (<code>GPIO7_1</code>)</td><td>EVSYNC 可选，不影响出图</td><td>必须 <code>IOCFG2+0x94=0x1100</code> + 拉高 <code>1</code> (经 U6819 进 Pin10)</td></tr>
+                <tr><td><code>SW1301-2</code> 与 <code>0x70</code></td><td>LiteOS 下 OFF/ON 全兼容；Linux 默认需 OFF</td><td>必须 <code>↓ ON</code> + 写 <code>GXA543U (0x70) ← 0x01</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>I2C 开关 <code>U1417 GXA543U</code> (<code>0x70</code>) 寄存器速查</h2>
+          </div>
+          <p class="hint" style="margin-top:0;">原理图第 15 页：<code>A1=GND (R7544 4.7K)</code>、<code>A0=GND (R7543 4.7K)</code> → 7 位地址 <code>11100[0][0] = 0x70</code>（8 位写 <code>0xE0</code>），单字节直写无子寄存器地址。</p>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>写入 Control 字节</th><th>B1 (Ch1)</th><th>B0 (Ch0)</th><th>下游通路状态</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>0x00</code> (上电默认)</td><td>0</td><td>0</td><td><span class="tag-red">两路全断</span> — SW1301-2=ON 时不写则 Sensor0 I2C 失联</td></tr>
+                <tr><td><code>0x01</code> (单摄/CS5186)</td><td>0</td><td><b>1</b></td><td><span class="tag-green">导通 Ch0</span> — 上游 I2C0 连通 Sensor0 (J4)</td></tr>
+                <tr><td><code>0x02</code> (副摄 J6)</td><td><b>1</b></td><td>0</td><td><span class="tag-blue">导通 Ch1</span> — 上游 I2C0 连通 Sensor1 (J6)</td></tr>
+                <tr><td><code>0x03</code> (双摄广播)</td><td><b>1</b></td><td><b>1</b></td><td>两路同时导通（同地址读操作会产生线与冲突）</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout-tip">
+            <b>单屏零冲突验证（LCD ExtBoard_SCH.pdf 第 5/6 页）：</b>40P Pin 21 (<code>GPIO7_1/SPI0_SDI</code>) 在屏板上直接打叉 NC 悬空；<code>GPIO6_0/6_1</code> 仅给第二块屏 (Display 2) 使用。因此 40P 单 SPI 屏下固定 <code>SW1301-1 = ↑ OFF</code>、<code>SW1301-2 = ↓ ON</code> 零冲突。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: VIDEO, IRQ & NETWORK TELEMETRY ==================== -->
+    <section id="tab-telemetry" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>实板编码抓帧对比：H.264 1080p30 vs 热切换 H.265 1080p30</h2>
+            <p class="hint">由 Mac 通过 <code>scripts/capture_m3_stream.py</code> 从板端 <code>192.168.137.61:5002</code> 实抓并 <code>ffmpeg</code> 解码（<code>REAL</code>）</p>
+          </div>
+          <button id="btn-privacy-blur" class="btn">模糊人脸预览: 关</button>
+        </div>
+        <div class="frame-grid">
+          <div class="frame-card">
+            <div class="frame-head">
+              <span class="tag-blue">H.264 · Baseline · 1920×1080</span>
+              <span class="mono-stat">30.0 fps · 1970.7 kbps · 首帧 19.0 ms</span>
+            </div>
+            <div class="frame-img-wrap">
+              <img id="img-h264" src="./media/h264_v4.jpg" alt="H.264 1080p live decoded frame" />
+            </div>
+            <div class="frame-meta">
+              <span>文件：<code>logs/m3_live_1080p_v4.h264</code> (1,231,416 B / 5.00 s)</span>
+              <span>解码：<code>150 帧</code> · <code>m3_frame_h264_v4.jpg</code> (278 KB)</span>
+            </div>
+          </div>
+          <div class="frame-card">
+            <div class="frame-head">
+              <span class="tag-green">H.265 / HEVC · Main · 1920×1080</span>
+              <span class="mono-stat">30.0 fps · 1973.9 kbps · 首帧 42.5 ms</span>
+            </div>
+            <div class="frame-img-wrap">
+              <img id="img-h265" src="./media/h265_v4.jpg" alt="H.265 1080p live decoded frame" />
+            </div>
+            <div class="frame-meta">
+              <span>文件：<code>logs/m3_live_1080p_v4.h265</code> (1,225,566 B / 4.97 s)</span>
+              <span>校验：<code>150 帧</code> · <code>ffmpeg -v error</code> <b>0 错误 (RC=0)</b></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>GICv2 硬件媒体中断 1:1 交付统计 (Core 1 <code>mpp_irq_bh</code>)</h2>
+              <p class="hint">硬中断读清计数 (hard) vs 下半部消费计数 (bh)，全程 <code>coal = 0</code> 零丢中断</p>
+            </div>
+          </div>
+          <div id="chart-irq" class="chart-med"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>FEMACv2 + lwIP 2.1 吞吐 &amp; Ping RTT (<code>m2b_net_bench.log</code>)</h2>
+              <p class="hint">洁净室驱动实测达到百兆以太网 99.8% 线速，4 MiB 校验 0 错包</p>
+            </div>
+          </div>
+          <div id="chart-net" class="chart-med"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>双核 Cortex-A7 MP2 任务分工与零中间帧在线流水线</h2>
+        </div>
+        <div class="smp-diagram">
+          <div class="core-box core0">
+            <div class="core-title">Core 0 · OS / 网络 / 控制面 / 推流</div>
+            <div class="task-chips">
+              <span class="tchip"><code>tcpip_thread</code> (Prio 5)</span>
+              <span class="tchip"><code>femac_rx</code> (Prio 4, IRQ 76)</span>
+              <span class="tchip"><code>venc_pull</code> (Prio 6, Retrace)</span>
+              <span class="tchip"><code>isp_3a</code> (Prio 7, 32KB栈)</span>
+              <span class="tchip"><code>venc_tcp_srv</code> (Prio 8, :5002)</span>
+              <span class="tchip"><code>SerialShellTask</code> (Prio 9)</span>
+            </div>
+          </div>
+          <div class="core-arrow">← SGI 跨核 IPI &amp; 无锁环形队列 →</div>
+          <div class="core-box core1">
+            <div class="core-title">Core 1 · 实时媒体硬中断下半部 &amp; 保底通道</div>
+            <div class="task-chips">
+              <span class="tchip highlight"><code>mpp_irq_bh</code> (Prio 2 · 亲和 Core 1)</span>
+              <span class="tchip"><code>VICAP_0_0</code> (IRQ 97)</span>
+              <span class="tchip"><code>VIPROC_0</code> (IRQ 99)</span>
+              <span class="tchip"><code>VPSS</code> (IRQ 103)</span>
+              <span class="tchip"><code>VEDU_0</code> (IRQ 101)</span>
+              <span class="tchip"><code>eth_tcp_srv</code> (:5001 REBOOT)</span>
+            </div>
+          </div>
+        </div>
+        <div class="online-pipe">
+          <div class="pnode">OS04D10 / CS5186<br><small>RAW10 MIPI-RX0</small></div>
+          <div class="parr">片内直通 0 DDR</div>
+          <div class="pnode">VI + ISP (3A)<br><small>AE/AWB + BNR</small></div>
+          <div class="parr">Online 0 DDR</div>
+          <div class="pnode">VPSS Grp0<br><small>缩放 1080p NV21</small></div>
+          <div class="parr">3×1080p VB (8.9M)</div>
+          <div class="pnode">VENC H.264/H.265<br><small>mini_buf + 1M 环</small></div>
+          <div class="parr">Retrace + lwIP</div>
+          <div class="pnode accent">TCP :5002<br><small>Annex-B 实时流</small></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: YELLOW-ZONE SWAP & 8 TECHNIQUES ==================== -->
+    <section id="tab-yellowzone" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>蓝区验证态 ↔ 黄区发布态 架构边界交互切换</h2>
+            <p class="hint">点击切换视图，直观查看拿到海思黄区商业源码后：哪些模块 <b>100% 复用不动</b>，哪些模块仅需整块移除</p>
+          </div>
+          <div class="mode-switch">
+            <button id="btn-mode-blue" class="btn btn-accent">当前: 社区蓝区验证态</button>
+            <button id="btn-mode-yellow" class="btn">目标: 海思黄区发布态</button>
+          </div>
+        </div>
+        <div id="zone-stack" class="zone-stack"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>本项目沉淀的 8 大核心工程技巧</h2>
+            <p class="hint">每一条均经实板检验，可直接迁移至后续 Hi3516 / Hi3519 / LiteOS-M 项目</p>
+          </div>
+        </div>
+        <div id="techniques-grid" class="tech-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: LIVE SILICON LOG INSPECTOR ==================== -->
+    <section id="tab-logs" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>原始实板日志浏览器 (<code>logs/*.log</code>)</h2>
+            <p class="hint">直接从本地仓库 <code>logs/</code> 读取未经修饰的真实串口、编译门禁与网测日志</p>
+          </div>
+          <div class="log-controls">
+            <select id="log-select" class="compact-select"></select>
+            <input id="log-filter" class="search-input" placeholder="过滤关键字 (如 PASS / GPIO7_1 / Grand Peak / VEDU)" />
+            <span id="log-meta" class="pill pill-blue">--</span>
+          </div>
+        </div>
+        <pre id="log-viewer" class="log-pre">Loading silicon logs...</pre>
+      </div>
+    </section>
+  </main>
+
+  <!-- Full-Screen Image Lightbox (Click any 1:1 4K crop to zoom) -->
+  <div id="img-lightbox" class="lightbox" aria-hidden="true">
+    <div class="lightbox-inner">
+      <div class="lightbox-bar">
+        <span id="lightbox-caption" class="lightbox-caption"></span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <a id="lightbox-open-raw" class="btn btn-xs" href="#" target="_blank" rel="noopener">新窗口看原图 ↗</a>
+          <button id="lightbox-close" class="btn btn-xs btn-accent" type="button">关闭 (ESC)</button>
+        </div>
+      </div>
+      <div class="lightbox-img-stage">
+        <img id="lightbox-img" src="" alt="Full-res preview" />
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <span>CV610 LiteOS-M Evolve Bring-up Studio · 全部指标源自实板日志 (<code>REAL</code>) · Zero SPI NAND Writes · Apache-2.0 Clean-Room Adapt</span>
+  </footer>
+
+  <script>window.STUDIO_STATIC = true;</script>
+  <script src="./app.js?v=4"></script>
+</body>
+</html>

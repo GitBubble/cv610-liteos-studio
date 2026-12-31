@@ -1,0 +1,106 @@
+{
+  "project": "cv610-liteos-evolve",
+  "board": "Sunniwell Hi3516CV610 DevBoard V02 (ChipID 0x3516C613)",
+  "kernel": "OpenHarmony_liteos_evolve_20260824 @ 18efe2e (ARMv7-A SMP)",
+  "default_stream_url": "tcp://192.168.137.61:5002",
+  "logs": [
+    {
+      "name": "m3_cs5186_4k_fast_motion.log",
+      "title": "CS5186 4K15 亮光 ISO 100 剧烈运动 (黄物挥舞 0 鬼影)",
+      "size": 2498
+    },
+    {
+      "name": "m3_cs5186_4k_bright_motion.log",
+      "title": "CS5186 4K15 亮光 ISO 100 静态/运动 + 11h/60万帧烤机",
+      "size": 35094
+    },
+    {
+      "name": "m3_cs5186_4k15_bench.log",
+      "title": "CS5186 真 4K@15fps 暗光 ISO 3.27M 3DNR & SEG_COMPACT",
+      "size": 55597
+    },
+    {
+      "name": "m3_cs5186_3dnr_full_bench.log",
+      "title": "CS5186 1080p15 暗光 ISO 3.27M 3DNR 矩阵 + MMZ 明细",
+      "size": 59596
+    },
+    {
+      "name": "m3_cs5186_3dnr_bnron_matrix.log",
+      "title": "CS5186 1080p15 BNR-TNR 协同对照 (B0/B1/B2)",
+      "size": 4894
+    },
+    {
+      "name": "m3_cs5186_h265_verify.log",
+      "title": "CS5186 1080p15 H.264/H.265 首通 + 24.66 MB 验证",
+      "size": 5599
+    },
+    {
+      "name": "m3_board_boot_v4.log",
+      "title": "OS04D10 M3 v4 实板启动 + H.264 + GPIO7_1=1 + 0告警",
+      "size": 10403
+    },
+    {
+      "name": "m3_h265_verify_v4.log",
+      "title": "OS04D10 M3 v4 H.265 热切换 + 18.76MB 最终审计",
+      "size": 6060
+    },
+    {
+      "name": "m3_v4_build.log",
+      "title": "M3 v4 Docker 编译 + Size(2.82MB) + 0-SVC 门禁",
+      "size": 15905
+    },
+    {
+      "name": "m3_board_boot_v3.log",
+      "title": "M3 v3 首次 30fps + 0告警 + GPIO7_1=1",
+      "size": 20810
+    },
+    {
+      "name": "m3_board_boot_v2.log",
+      "title": "M3 v2 首出图 (暴露 MUX_PEND_IN_LOCK & GPIO7_1=0)",
+      "size": 291722
+    },
+    {
+      "name": "m3_board_boot.log",
+      "title": "M3 v1 首启 (暴露 0-arg GIC ISR Data Abort)",
+      "size": 6534
+    },
+    {
+      "name": "m2b_net_bench.log",
+      "title": "M2-B FEMACv2 + lwIP 94.72 Mbps 实板网测",
+      "size": 1355
+    },
+    {
+      "name": "m2b_board_boot.log",
+      "title": "M2-B 以太网 + FEPHY 0x20669905 启动日志",
+      "size": 7285
+    },
+    {
+      "name": "m2a_board_boot.log",
+      "title": "M2-A 双核 SMP + devfs + OS04D10 探测",
+      "size": 5397
+    },
+    {
+      "name": "m1_board_boot.log",
+      "title": "M1 内核 + MMU + Timer + FPU + UART0 Shell",
+      "size": 4278
+    }
+  ],
+  "media": {
+    "h264_v4": true,
+    "h265_v4": true,
+    "h264_v3": true,
+    "h264_v2": true,
+    "cs5186_3dnr_6way": true,
+    "cs5186_3dnr_4way": true,
+    "cs5186_4k_dark": true,
+    "cs5186_4k_dark_fullpq": true,
+    "cs5186_4k_dark_off": true,
+    "cs5186_4k_bm_cmp": true,
+    "cs5186_4k_bm_triplet": true,
+    "cs5186_4k_fm_5frame": true,
+    "cs5186_4k_fm_cmp": true,
+    "cs5186_4k_fm_fullpq": true,
+    "cs5186_4k_fm_off": true
+  },
+  "static_mode": true
+}
