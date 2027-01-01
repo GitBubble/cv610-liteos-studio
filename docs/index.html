@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CV610 LiteOS-M Evolve Studio · 27MB &amp; CS5186 4K 3DNR 实板复盘台</title>
-  <link rel="stylesheet" href="./styles.css?v=4" />
+  <title>CV610 Multi-OS Studio · LiteOS-M / RT-Thread R4 / Linux 5.10 实板对比与迁移台</title>
+  <link rel="stylesheet" href="./styles.css?v=5" />
   <script src="./vendor/echarts.min.js"></script>
 </head>
 <body>
@@ -18,26 +18,27 @@
         <text x="32" y="36" text-anchor="middle" fill="#ECE6E2" font-size="11" font-family="monospace" font-weight="700">610</text>
       </svg>
       <div>
-        <h1>Hi3516CV610 <span class="eq-accent">LiteOS-M Evolve</span> Bring-up Studio</h1>
-        <p class="subtitle">Sunniwell CV610 DevBoard (0x3516C613) · ARMv7-A MP2 SMP · OS04D10 27MB &amp; CS5186 4K@15fps OT_NR_V2 双 ISO 实板复盘</p>
+        <h1>Hi3516CV610 <span class="eq-accent">Multi-OS</span> Bring-up Studio</h1>
+        <p class="subtitle">Sunniwell CV610 DevBoard (0x3516C613) · LiteOS-M Evolve × RT-Thread 5.2.2 R4 × Linux 5.10.221 同芯片实板对比 · HK 4G 32MB 迁移台</p>
       </div>
     </div>
     <div class="top-actions">
-      <span class="pill pill-green">OS04D10: 18.76 / 27 MB</span>
-      <span class="pill pill-blue">CS5186: 4K@15fps H.265 · 55.28 MB</span>
-      <span class="pill pill-gold">ISO 100 / 3.27M 实测</span>
-      <span class="pill pill-purple">SVC: 0 · NAND: 0 B</span>
+      <span class="pill pill-green">LiteOS-M: 0.39 MB Base · 1.33us</span>
+      <span class="pill pill-blue">RT-Thread R4: 7/7+FS+MMU W^X</span>
+      <span class="pill pill-gold">黄区 KMD+23.so: 4.82→2.92 MB</span>
+      <span class="pill pill-purple">SVC: 0 · 32MB DDR 达标</span>
     </div>
   </header>
 
   <nav class="tabs" role="tablist">
-    <button class="tab active" data-tab="overview">Ⅰ. 全景 &amp; 27MB 内存显微镜</button>
-    <button class="tab tab-highlight" data-tab="cs5186">Ⅱ. CS5186 真 4K &amp; 3DNR 双 ISO 实测 <span class="nav-badge">NEW</span></button>
-    <button class="tab" data-tab="pitfalls">Ⅲ. 演进时间轴 &amp; 6 大踩坑复盘</button>
-    <button class="tab" data-tab="hardware">Ⅳ. SW1301 拨码电路仿真 &amp; 双摄</button>
-    <button class="tab" data-tab="telemetry">Ⅴ. 实板出图、中断 1:1 &amp; 94.7M 网测</button>
-    <button class="tab" data-tab="yellowzone">Ⅵ. 黄区平滑替换 &amp; 8 大核心技巧</button>
-    <button class="tab" data-tab="logs">Ⅶ. 原始实板日志浏览器</button>
+    <button class="tab active" data-tab="overview">Ⅰ. 实时板端 &amp; 27MB 内存显微镜</button>
+    <button class="tab tab-highlight" data-tab="multios">Ⅱ. 多 OS 对决 &amp; HK 32MB 迁移 <span class="nav-badge">MULTI-OS</span></button>
+    <button class="tab" data-tab="cs5186">Ⅲ. CS5186 真 4K &amp; 3DNR 双 ISO</button>
+    <button class="tab" data-tab="pitfalls">Ⅳ. 演进时间轴 &amp; 踩坑复盘</button>
+    <button class="tab" data-tab="hardware">Ⅴ. SW1301 拨码电路 &amp; 双摄</button>
+    <button class="tab" data-tab="telemetry">Ⅵ. 实板出图、中断 1:1 &amp; 网测</button>
+    <button class="tab" data-tab="yellowzone">Ⅶ. 黄区替换 &amp; 核心技巧</button>
+    <button class="tab" data-tab="logs">Ⅷ. 原始实板日志浏览器</button>
   </nav>
 
   <main class="container">
@@ -48,10 +49,10 @@
         <div class="card-head">
           <div>
             <h2>实板实时视频流监视器 <span id="live-pill" class="live-status-pill idle">STANDBY</span></h2>
-            <p class="hint">直连 Hi3516CV610 LiteOS-M lwIP TCP 裸流，后端自动识别 H.264/H.265 并实时计算帧率、码率、分辨率与 GOP</p>
+            <p class="hint">直连 Hi3516CV610 实板 TCP 裸流 (<code>tcp://...:5002</code>) 或蓝区 UMD RTSP 流 (<code>rtsp://...:554/livestream/0</code>)，自动兼容 LiteOS-M / RT-Thread / Linux KMD / Linux UMD</p>
           </div>
           <div class="live-controls">
-            <input id="live-url-input" class="search-input" value="tcp://192.168.137.61:5002" />
+            <input id="live-url-input" class="search-input" value="tcp://192.168.3.114:5002" />
             <button id="btn-live-start" class="btn btn-accent">▶ 开始实时拉流</button>
             <button id="btn-live-stop" class="btn">■ 停止 (释放 5002 端口)</button>
           </div>
@@ -62,7 +63,7 @@
             <div class="live-viewport">
               <img id="live-mjpeg-img" alt="Hi3516CV610 Live Stream" style="display:none;" />
               <div id="live-placeholder" class="live-placeholder">
-                <div class="live-ph-title">等待连接实板流 <code>tcp://192.168.137.61:5002</code></div>
+                <div class="live-ph-title">等待连接实板流 <code>tcp://192.168.3.114:5002</code></div>
                 <div class="live-ph-sub">正在自动连接，或点击右上角「▶ 开始实时拉流」</div>
               </div>
               <div class="live-hud" id="live-hud">
@@ -75,17 +76,17 @@
             <div class="stream-addr-bar">
               <div class="addr-row">
                 <span class="addr-lbl">原始流地址</span>
-                <code id="addr-tcp-url">tcp://192.168.137.61:5002</code>
+                <code id="addr-tcp-url">tcp://192.168.3.114:5002</code>
                 <button class="btn btn-xs copy-btn" data-copy-target="addr-tcp-url">复制地址</button>
               </div>
               <div class="addr-row">
                 <span class="addr-lbl">ffplay 终端直看</span>
-                <code id="addr-ffplay-cmd">ffplay -fflags nobuffer tcp://192.168.137.61:5002</code>
+                <code id="addr-ffplay-cmd">ffplay -fflags nobuffer tcp://192.168.3.114:5002</code>
                 <button class="btn btn-xs copy-btn" data-copy-target="addr-ffplay-cmd">复制命令</button>
               </div>
               <div class="addr-row">
                 <span class="addr-lbl">浏览器 MJPEG 桥</span>
-                <code id="addr-mjpeg-url">http://127.0.0.1:8768/api/live/mjpeg?url=tcp://192.168.137.61:5002</code>
+                <code id="addr-mjpeg-url">http://127.0.0.1:8768/api/live/mjpeg?url=tcp://192.168.3.114:5002</code>
                 <button class="btn btn-xs copy-btn" data-copy-target="addr-mjpeg-url">复制链接</button>
               </div>
             </div>
@@ -108,37 +109,204 @@
         </div>
       </div>
 
-      <div class="kpi-grid">
-        <div class="kpi-card kpi-teal">
-          <div class="kpi-label">全系统实测峰值内存 (REAL)</div>
-          <div class="kpi-val">18.76 <span class="kpi-unit">MB</span></div>
-          <div class="kpi-sub">硬红线 27.00 MB · 预留 <b>8.24 MB</b> 客户余量</div>
+      <!-- ==================== REAL-TIME LIVE BOARD DDR & MODULE DASHBOARD ==================== -->
+      <div class="card" id="live-board-dashboard">
+        <div class="card-head">
+          <div>
+            <h2>实板 DDR 与分模块内存实时 Dashboard <span id="bd-os-badge" class="tag-blue" style="margin-left:6px;vertical-align:middle;">OS: --</span> <span id="bd-pill" class="live-status-pill idle">CONNECTING</span></h2>
+            <p class="hint" id="bd-subtitle">每 2 秒经无线网络直连 <code>192.168.3.114:5001 (STATS)</code> 自动识别 LiteOS-M / RT-Thread R4 / Linux KMD / Linux UMD 内核，采集实时 OS 内存、DMA、MMZ 物理块与任务/进程占用</p>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <span id="bd-telem-chip" class="tag-gold" style="display:none;">Telemetry: --</span>
+            <span id="bd-meta" class="mono-stat">Uptime: -- · RTT: -- ms</span>
+            <button id="btn-bd-refresh" class="btn btn-xs btn-accent">↻ 立即采样</button>
+          </div>
         </div>
-        <div class="kpi-card kpi-blue">
-          <div class="kpi-label">实时视频编码 (VI→ISP→VPSS→VENC)</div>
-          <div class="kpi-val">30.0 <span class="kpi-unit">fps</span></div>
-          <div class="kpi-sub">H.264 / H.265 热切换 · 1080p · ffmpeg <b>0 错误</b></div>
+
+        <!-- 6 Live Real-Time KPI Cards -->
+        <div class="kpi-grid" style="margin-bottom:14px;">
+          <div class="kpi-card kpi-teal">
+            <div class="kpi-label">整机实时 DDR / 峰值 (LIVE)</div>
+            <div class="kpi-val"><span id="bd-grand-live">--</span> <span class="kpi-unit">MB</span></div>
+            <div class="kpi-sub" id="bd-grand-sub">峰值 -- MB / 预算 -- MB · 剩余 -- MB</div>
+          </div>
+          <div class="kpi-card kpi-blue">
+            <div class="kpi-label" id="bd-card-a-lbl">Partition A · OS 静态+堆 (LIVE)</div>
+            <div class="kpi-val"><span id="bd-os-live">--</span> <span class="kpi-unit">MB</span></div>
+            <div class="kpi-sub" id="bd-os-sub">静态 -- KB + 堆 -- KB（峰值 -- KB · 剩余 -- KB）</div>
+          </div>
+          <div class="kpi-card kpi-gold">
+            <div class="kpi-label" id="bd-card-b-lbl">Partition B · DMA Uncached (LIVE)</div>
+            <div class="kpi-val"><span id="bd-dma-kb">--</span> <span class="kpi-unit">KB</span></div>
+            <div class="kpi-sub" id="bd-dma-sub">FEMAC -- KB + SDIO1 -- KB / 1024 KB</div>
+          </div>
+          <div class="kpi-card kpi-purple">
+            <div class="kpi-label">Partition C · MMZ 媒体池 (LIVE)</div>
+            <div class="kpi-val"><span id="bd-mmz-mb">--</span> <span class="kpi-unit">MB</span></div>
+            <div class="kpi-sub" id="bd-mmz-sub">-- 块 · 峰值 -- MB · 剩余 -- MB</div>
+          </div>
+          <div class="kpi-card kpi-green">
+            <div class="kpi-label">实时视频编码流水线 (LIVE)</div>
+            <div class="kpi-val"><span id="bd-venc-fps">--</span> <span class="kpi-unit">fps</span></div>
+            <div class="kpi-sub" id="bd-venc-sub">-- · -- kbps · 累计 -- 帧 (IDR --)</div>
+          </div>
+          <div class="kpi-card kpi-chalk">
+            <div class="kpi-label">WS73 Wi-Fi 6 无线链路 (LIVE)</div>
+            <div class="kpi-val"><span id="bd-wifi-state">--</span></div>
+            <div class="kpi-sub" id="bd-wifi-sub">SSID -- · IP -- · RX/TX --</div>
+          </div>
         </div>
-        <div class="kpi-card kpi-gold">
-          <div class="kpi-label">洁净室 FEMACv2 + lwIP 2.1</div>
-          <div class="kpi-val">94.72 <span class="kpi-unit">Mbps</span></div>
-          <div class="kpi-sub">TCP TX 99.8% 线速 · RX 78.40M · Ping 0.446 ms</div>
+
+        <!-- Live 3-Partition DDR Budget Progress Bars -->
+        <div id="bd-partition-bars" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px;">
+          <div style="background:rgba(88,196,221,0.06);border:1px solid rgba(88,196,221,0.2);border-radius:8px;padding:10px 12px;">
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;">
+              <span><b id="bd-bar-a-lbl">Part A · OS</b> <span id="bd-bar-a-desc">(静态 + TLSF 堆)</span></span>
+              <span id="bd-bar-a-txt" class="mono-stat">--</span>
+            </div>
+            <div style="height:10px;background:rgba(255,255,255,0.08);border-radius:5px;overflow:hidden;display:flex;">
+              <div id="bd-bar-a-static" style="height:100%;background:#58c4dd;width:0%;transition:width .4s;"></div>
+              <div id="bd-bar-a-heap" style="height:100%;background:#83c167;width:0%;transition:width .4s;"></div>
+            </div>
+          </div>
+          <div style="background:rgba(240,198,116,0.06);border:1px solid rgba(240,198,116,0.2);border-radius:8px;padding:10px 12px;">
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;">
+              <span><b id="bd-bar-b-lbl">Part B · DMA 1.0 MB</b> <span id="bd-bar-b-desc">(FEMAC + SDIO1)</span></span>
+              <span id="bd-bar-b-txt" class="mono-stat">--</span>
+            </div>
+            <div style="height:10px;background:rgba(255,255,255,0.08);border-radius:5px;overflow:hidden;display:flex;">
+              <div id="bd-bar-b-femac" style="height:100%;background:#f0c674;width:0%;transition:width .4s;"></div>
+              <div id="bd-bar-b-sdio" style="height:100%;background:#fc6255;width:0%;transition:width .4s;"></div>
+            </div>
+          </div>
+          <div style="background:rgba(154,114,172,0.06);border:1px solid rgba(154,114,172,0.25);border-radius:8px;padding:10px 12px;">
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;">
+              <span><b id="bd-bar-c-lbl">Part C · MMZ</b> (视频硬件零拷贝池)</span>
+              <span id="bd-bar-c-txt" class="mono-stat">--</span>
+            </div>
+            <div style="height:10px;background:rgba(255,255,255,0.08);border-radius:5px;overflow:hidden;">
+              <div id="bd-bar-c-mmz" style="height:100%;background:#9a72ac;width:0%;transition:width .4s;"></div>
+            </div>
+          </div>
         </div>
-        <div class="kpi-card kpi-green">
-          <div class="kpi-label">纯裸机 ELF 静态体积 / SVC</div>
-          <div class="kpi-val">2.82 <span class="kpi-unit">MB</span></div>
-          <div class="kpi-sub">Linux SVC 指令 <b>0 条</b> · 纯 VFPv4 硬件数学库</div>
+
+        <!-- Live Module Charts: Per-Module Stacked Bar + Live DDR Trend -->
+        <div class="two-col" style="margin-bottom:16px;">
+          <div style="background:rgba(0,0,0,0.2);border:1px solid rgba(88,196,221,0.15);border-radius:8px;padding:12px;">
+            <div id="bd-chart-mod-title" style="font-size:13px;font-weight:600;margin-bottom:4px;">各子系统 DDR 实时占用分布（静态 + 任务栈/进程 + DMA + MMZ，单位 KB）</div>
+            <div id="chart-live-mod-bar" class="chart-med" style="height:260px;"></div>
+          </div>
+          <div style="background:rgba(0,0,0,0.2);border:1px solid rgba(88,196,221,0.15);border-radius:8px;padding:12px;">
+            <div id="bd-chart-trend-title" style="font-size:13px;font-weight:600;margin-bottom:4px;">实时 DDR 波动曲线（最近 60 次采样：整机 MB / OS 动态 KB）</div>
+            <div id="chart-live-ddr-trend" class="chart-med" style="height:260px;"></div>
+          </div>
         </div>
-        <div class="kpi-card kpi-purple">
-          <div class="kpi-label">GICv2 硬件媒体中断交付</div>
-          <div class="kpi-val">100 <span class="kpi-unit">%</span></div>
-          <div class="kpi-sub">Core 1 BH 1:1 交付 2735+ 次 · coal=0 · 0 异常</div>
+
+        <!-- Full Per-Module Reconciliation Table -->
+        <h3 style="margin:6px 0 8px;font-size:14px;">各模块 DDR 完整实时对账表（合计严格等于板端 <code>Grand Live</code>）</h3>
+        <div class="table-wrap" style="margin-bottom:16px;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>子系统 / 模块</th>
+                <th>静态 <code>.text</code></th>
+                <th>静态 <code>.rodata</code></th>
+                <th>静态 <code>.data+.bss</code></th>
+                <th id="bd-mod-th-stack">实时任务栈 (峰值水线)</th>
+                <th>DMA</th>
+                <th>MMZ 实时块</th>
+                <th id="bd-mod-th-heap">动态堆对象池</th>
+                <th><b>模块总计</b></th>
+                <th>占比</th>
+              </tr>
+            </thead>
+            <tbody id="tbl-live-modules">
+              <tr><td colspan="10" style="text-align:center;color:#93a1a1;">等待板端 <code>STATS</code> 实时遥测数据...</td></tr>
+            </tbody>
+          </table>
         </div>
-        <div class="kpi-card kpi-chalk">
-          <div class="kpi-label">双 Sensor 单镜像兼容</div>
-          <div class="kpi-val">2 <span class="kpi-unit">Sensors</span></div>
-          <div class="kpi-sub">OS04D10 (2L) + CS5186 (4L) · GPIO7_1=1 + GXA543U</div>
+
+        <!-- Live Drill-Down: MMZ Blocks by Module + Live Task Stacks -->
+        <div class="two-col">
+          <div>
+            <h3 id="bd-mmz-title" style="margin:0 0 8px;font-size:14px;">Partition C 实时 MMZ 物理块明细（按模块归类）</h3>
+            <div id="bd-mmz-summary-chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;"></div>
+            <div class="table-wrap" style="max-height:300px;overflow:auto;">
+              <table class="data-table">
+                <thead>
+                  <tr><th>模块归类</th><th>物理地址</th><th>大小</th><th>缓存属性</th><th>MMZ 块名</th></tr>
+                </thead>
+                <tbody id="tbl-live-mmz">
+                  <tr><td colspan="5" style="text-align:center;color:#93a1a1;">等待采样...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <h3 id="bd-tasks-title" style="margin:0 0 8px;font-size:14px;">实时任务栈 / 进程内存工作集监控</h3>
+            <div class="table-wrap" style="max-height:336px;overflow:auto;">
+              <table class="data-table">
+                <thead id="bd-tasks-thead">
+                  <tr><th>TID</th><th>任务名</th><th>归属模块</th><th>优先级</th><th>栈容量</th><th>峰值水线</th><th>使用率</th></tr>
+                </thead>
+                <tbody id="tbl-live-tasks">
+                  <tr><td colspan="7" style="text-align:center;color:#93a1a1;">等待采样...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
+      </div>
+
+      <!-- Historical Archive KPI Strip (Clearly labeled as M3 v4 OS04D10 Archive) -->
+      <div class="card" style="padding:14px 18px;">
+        <div class="card-head" style="margin-bottom:10px;">
+          <div>
+            <h2 style="font-size:16px;">历史归档里程碑基线：M3 v4 OS04D10（27 MB 硬墙实测快照）</h2>
+            <p class="hint">以下 6 项为历史归档基线（来源：<code>m3_h265_verify_v4.log</code> / <code>m2b_net_bench.log</code>），实时状态请看上方 Dashboard</p>
+          </div>
+          <span class="tag-blue">ARCHIVE · M3 v4 BASELINE</span>
+        </div>
+        <div class="kpi-grid" style="margin-bottom:0;">
+          <div class="kpi-card kpi-teal">
+            <div class="kpi-label">M3 v4 OS04D10 峰值内存 (归档)</div>
+            <div class="kpi-val">18.76 <span class="kpi-unit">MB</span></div>
+            <div class="kpi-sub">硬红线 27.00 MB · 预留 <b>8.24 MB</b> 客户余量</div>
+          </div>
+          <div class="kpi-card kpi-blue">
+            <div class="kpi-label">OS04D10 实时编码 (归档)</div>
+            <div class="kpi-val">30.0 <span class="kpi-unit">fps</span></div>
+            <div class="kpi-sub">H.264 / H.265 热切换 · 1080p · ffmpeg <b>0 错误</b></div>
+          </div>
+          <div class="kpi-card kpi-gold">
+            <div class="kpi-label">有线 FEMACv2 + lwIP 2.1 (归档)</div>
+            <div class="kpi-val">94.72 <span class="kpi-unit">Mbps</span></div>
+            <div class="kpi-sub">TCP TX 99.8% 线速 · RX 78.40M · Ping 0.446 ms</div>
+          </div>
+          <div class="kpi-card kpi-green">
+            <div class="kpi-label">M3 v4 ELF 静态体积 / SVC (归档)</div>
+            <div class="kpi-val">2.82 <span class="kpi-unit">MB</span></div>
+            <div class="kpi-sub">Linux SVC 指令 <b>0 条</b> · 纯 VFPv4 硬件数学库</div>
+          </div>
+          <div class="kpi-card kpi-purple">
+            <div class="kpi-label">GICv2 硬件媒体中断交付 (归档)</div>
+            <div class="kpi-val">100 <span class="kpi-unit">%</span></div>
+            <div class="kpi-sub">Core 1 BH 1:1 交付 2735+ 次 · coal=0 · 0 异常</div>
+          </div>
+          <div class="kpi-card kpi-chalk">
+            <div class="kpi-label">双 Sensor 单镜像兼容</div>
+            <div class="kpi-val">2 <span class="kpi-unit">Sensors</span></div>
+            <div class="kpi-sub">OS04D10 (2L) + CS5186 (4L) · GPIO7_1=1 + GXA543U</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cs5186-jump-banner" style="border-color:rgba(92,208,179,0.35);background:linear-gradient(90deg,rgba(88,196,221,0.12),rgba(92,208,179,0.08));">
+        <div>
+          <span class="badge-real">NEW · 三平台同芯片实板对比 + 易百纳黄区商业 KMD/UMD 全口径账本已入库</span>
+          <span class="jump-text"><b>LiteOS-M vs RT-Thread R4 vs Linux 5.10.221</b>：OS+海思基础驱动净省 <b>18–26 MB</b>（商业黄区 KMD+23 `.so` <b>4.82 MB → 2.92 MB</b>），双线程切换快 <b>4.8×–8.1×</b>，稳进 <b>32 MB SIP DDR</b></span>
+        </div>
+        <button id="btn-jump-multios" class="btn btn-accent">进入多 OS 对决与迁移台 →</button>
       </div>
 
       <div class="cs5186-jump-banner">
@@ -147,6 +315,91 @@
           <span class="jump-text">已收录 <b>昨晚极暗光静态 ISO 3,276,750</b>（真 4K@15fps 噪点 <b>43.9× ↓</b> · 1080p 码率 <b>-35.3%</b>）与 <b>今日亮光剧烈运动 ISO 100</b>（静态抑振 <b>-62.2%</b> · 锐度 <b>+25.3%</b> · <b>0 鬼影 / 66ms 回清</b> · <b>602,967 帧 0 丢帧</b>）</span>
         </div>
         <button id="btn-jump-cs5186" class="btn btn-accent">查看 CS5186 双 ISO 实测 →</button>
+      </div>
+
+      <!-- M4 WS73 Wi-Fi 6 Wireless Bring-Up & DDR Incremental Consumption Audit -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>M4 WS73 Wi-Fi 6 无线驱动全栈移植 &amp; 系统 DDR 消耗增量明细（可扣除基线）</h2>
+            <p class="hint">零网线接入 <code>Arthur-5G</code>（Ch6 WPA2-PSK CCMP → DHCP <code>192.168.3.114</code>），同口径 CS5186 4K→1080p 运行中实测（数据来源：<code>m4a/m4b/m4cd_wifi_final.log</code> &amp; <code>m4cd_wifi_bench.log</code>）</p>
+          </div>
+          <span class="badge-real">M4-a/b/c/d ALL PASS · MEASURED</span>
+        </div>
+
+        <div class="kpi-grid" style="margin-bottom:16px;">
+          <div class="kpi-card kpi-green">
+            <div class="kpi-label">Wi-Fi 6 净 DDR 峰值增量</div>
+            <div class="kpi-val">+0.92 <span class="kpi-unit">MB</span></div>
+            <div class="kpi-sub">空闲连网 <b>+0.88 MB</b> · 剔除可放 Flash 的 186.8KB FW 仅 <b>+0.74 MB</b></div>
+          </div>
+          <div class="kpi-card kpi-blue">
+            <div class="kpi-label">无线 TCP:5001 吞吐 (无网线)</div>
+            <div class="kpi-val">15.81 <span class="kpi-unit">Mbps</span></div>
+            <div class="kpi-sub">TX 13.07–15.81M · RX 10.04–12.83M · Wi-Fi 6 AMPDU + TX-AMSDU</div>
+          </div>
+          <div class="kpi-card kpi-teal">
+            <div class="kpi-label">无线 1080p 直播 &amp; 4次握手</div>
+            <div class="kpi-val">15.0 <span class="kpi-unit">fps</span></div>
+            <div class="kpi-sub"><code>192.168.3.114:5002</code> · 1995 kbps · ffmpeg <b>0 错误</b> · 握手 0 重试</div>
+          </div>
+          <div class="kpi-card kpi-gold">
+            <div class="kpi-label">Clean-Room WPA2-PSK 协议栈</div>
+            <div class="kpi-val">5.36 <span class="kpi-unit">KB</span></div>
+            <div class="kpi-sub">替代 Linux 4.8 MB <code>wpa_supplicant</code> · RFC 6070/3394 实板 PASS</div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>内存分区 / 阶段</th>
+                <th>基线 <code>ENABLE_WIFI=0</code></th>
+                <th>M4-a <code>+SDIO1</code></th>
+                <th>M4-b <code>+plat_soc+FW</code></th>
+                <th>M4-c/d 空闲连网</th>
+                <th>M4-c/d 15.8M+直播后</th>
+                <th><b>Wi-Fi 净增量（可扣除）</b></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Partition A 静态代码/数据 (<code>.text+.rodata+.data+.bss</code>)</td>
+                <td>2,292.6 KB</td><td>2,292.7 KB</td><td>2,314.1 KB</td><td>2,543.0 KB</td><td>2,543.0 KB</td>
+                <td><b>+250.4 KB</b>（纯代码+静态数据）</td>
+              </tr>
+              <tr>
+                <td>Partition A 静态 <code>.rodata.ws73_fw</code>（4 个固件 ROM）</td>
+                <td>0 KB</td><td>0 KB</td><td>186.8 KB</td><td>186.8 KB</td><td>186.8 KB</td>
+                <td><b>+186.8 KB</b>（量产可移 Flash 释放）</td>
+              </tr>
+              <tr>
+                <td>Partition A 动态 TLSF 堆 Live / Peak</td>
+                <td>~640.5 / ~659.2 KB</td><td>648.9 / 667.6 KB</td><td>990.3 / 1,009.0 KB</td><td>1,036.9 / 1,056.2 KB</td><td>1,074.8 / 1,104.6 KB</td>
+                <td><b>+396.4 KB</b> 空闲 / <b>+445.4 KB</b> 峰值</td>
+              </tr>
+              <tr>
+                <td>Partition B Uncached DMA</td>
+                <td>72.0 KB (FEMAC)</td><td>136.0 KB</td><td>136.0 KB</td><td>136.0 KB</td><td>136.0 KB</td>
+                <td><b>+64.0 KB</b> (SDIO1 ADMA2)</td>
+              </tr>
+              <tr>
+                <td>Partition C MMZ（CS5186 视频池）</td>
+                <td>20,592.0 KB</td><td>20,592.0 KB</td><td>20,592.0 KB</td><td>20,592.0 KB</td><td>20,592.0 KB</td>
+                <td><b>+0.0 KB</b>（完全零占用）</td>
+              </tr>
+              <tr>
+                <td><b>整机 DDR 合计 Live / Peak（64 MB 红线）</b></td>
+                <td><b>23.04 / 23.06 MB</b></td><td>23.11 / 23.13 MB</td><td>23.65 / 23.66 MB</td><td>23.92 / 23.93 MB</td><td><b>23.95 / 23.98 MB</b></td>
+                <td><span class="tag-green"><b>+0.88 MB 空闲 / +0.92 MB 峰值</b></span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout-tip" style="margin-top:12px;">
+          <b>5 个实板硬骨头根因与闭环：</b>① WS73 扩展板 <code>POW_EN</code> 常拉 3.3V，启动前通过 HCC Fn0 写 <code>0x4001F118 |= 0x10</code> 软复位 WCPU 进 ROM；② <code>_PRE_WLAN_NO_SUPPORT_INI</code> 下 <code>g_hmac_max_ap_num=0</code> 致扫描只留 1 个 AP，补调 <code>hwifi_set_hmac_max_ap_num_etc(32)</code>；③ <code>dev_alloc_skb</code> 预留 160B headroom + 实现真实 <code>pskb_expand_head()</code> 打通 802.11 管理帧发送；④ 去除 <code>hwal_netif_rx()</code> 重复 14B <code>oal_netbuf_push</code> 实现 EAPOL 4 次握手首包零重试；⑤ 顺手修复 <code>hibvt_i2c.c</code> CS5186 32-bit <code>I2C_CONFIG_MUL_REG</code> 8 字节成对写，彻底消除第 5 帧 AE 停流。
+        </div>
       </div>
 
       <!-- Interactive 27MB MMU Memory Map -->
@@ -186,7 +439,176 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 2: CS5186 4K & 3DNR DUAL-ISO BENCHMARKS ==================== -->
+    <!-- ==================== TAB 2: MULTI-OS COMPARISON & HK 4G 32MB MIGRATION ==================== -->
+    <section id="tab-multios" class="tab-panel">
+      <div class="card cs-hero-card">
+        <div class="card-head">
+          <div>
+            <h2>四平台同芯片深度对决：LiteOS-M Evolve × RT-Thread 5.2.2 R4 × Linux 商业 KMD × Linux 蓝区 UMD</h2>
+            <p class="hint">面向 <b>HK 4G IPC 并发业务流（主 1080p15 + 子 768×432 + RGN + VGS + JPEGE + Audio/AAC/G.711 + SVP ACL + SPACC Cipher + WS73 Wi-Fi 6）</b>，所有实测数据由 <code>generate_benchmark.py</code> / <code>build_data.py</code> 直接解析实板日志生成</p>
+          </div>
+          <span class="tag-green" id="mos-data-status">LOADING multi_os.json...</span>
+        </div>
+        <div class="kpi-grid" id="mos-kpi-grid" style="margin-bottom:0;"></div>
+      </div>
+
+      <!-- Panel 0: 4-OS HK Full-Concurrent Real-Silicon Benchmark (100% measured) -->
+      <div class="card" id="mos-4os-bench-card">
+        <div class="card-head">
+          <div>
+            <h2>0. HK 并发业务流四平台 100% 实板实测 Benchmark（DDR 分解 + 满载 10k 调度底噪）</h2>
+            <p class="hint">同一块 Hi3516CV610 开发板（CS5186 4K，零写 Flash）实板满载实测：<b>LiteOS-M 27.67 MB</b> vs <b>RT-Thread R4 27.97 MB</b> vs <b>Linux 商业 KMD 56.82 MB</b> vs <b>Linux 蓝区 UMD 61.32 MB</b>（蓝区 UMD 因 <code>sdk_server</code> + 客户端双进程 8.65 MB PSS 反而比商业 KMD 重 4.50 MB、后台切换高 4.3×）</p>
+          </div>
+          <span class="tag-blue">4-OS BENCHMARK · 100% MEASURED</span>
+        </div>
+        <div class="two-col" style="margin-bottom:14px;">
+          <div>
+            <div style="font-size:13px;font-weight:600;margin-bottom:4px;">四平台 HK 全并发实测 DDR 总账分解（MB · <code>drop_caches</code> 不可回收实占 + MMZ）</div>
+            <div id="chart-mos-4os-ddr" class="chart-med" style="height:310px;"></div>
+          </div>
+          <div>
+            <div style="font-size:13px;font-weight:600;margin-bottom:4px;">四平台 HK 满载 10,000 次调度延迟（p50 / p99 / max · 对数 µs）</div>
+            <div id="chart-mos-4os-noise" class="chart-med" style="height:310px;"></div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>平台与驱动架构</th>
+                <th>非 MMZ 实占</th>
+                <th>用户态进程 PSS</th>
+                <th>MMZ 实测峰值</th>
+                <th>整机实测总 DDR</th>
+                <th>同参 MMZ 归一化</th>
+                <th>满载切换 p50 / p99 / max</th>
+                <th>1ms 定时 p50 / max</th>
+                <th>后台 ctxt/s</th>
+              </tr>
+            </thead>
+            <tbody id="tbl-mos-4os-bench">
+              <tr><td colspan="9" style="text-align:center;color:#93a1a1;">加载四平台 Benchmark 数据中...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Panel 1: 3-OS Memory Anatomy + Interactive HK 400W 32MB DDR Simulator -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Ⅰ. OS 底座 + 海思商业 KMD/23 `.so` 内存解剖 &amp; HK 400W 32 MB 预算仿真器</h2>
+            <p class="hint">切换下方规格组合，实时查看三平台总 DDR 峰值（明确区分 <code>measured</code> 实测底座/驱动与 <code>assumed</code> 400W Wrap/4G/SVP 建模）</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;" id="mos-sim-controls">
+            <button class="btn btn-xs btn-accent mos-sim-btn" data-key="mmz" data-val="wrap">VPSS-VENC Wrap (17.92 MB)</button>
+            <button class="btn btn-xs mos-sim-btn" data-key="mmz" data-val="linear">常规线性 2×400W VB (24.08 MB)</button>
+            <button class="btn btn-xs btn-accent mos-sim-btn" data-key="net" data-val="4g">纯 4G SKU (无 Wi-Fi)</button>
+            <button class="btn btn-xs mos-sim-btn" data-key="net" data-val="4g_wifi">4G + WS73 Wi-Fi 6 双模</button>
+            <button class="btn btn-xs btn-accent mos-sim-btn" data-key="sdk" data-val="yellow">切黄区源码裁剪</button>
+            <button class="btn btn-xs mos-sim-btn" data-key="sdk" data-val="blue">当前蓝区 .a 实测</button>
+            <button class="btn btn-xs btn-accent mos-sim-btn" data-key="telem" data-val="0">量产 Telemetry=0</button>
+            <button class="btn btn-xs mos-sim-btn" data-key="telem" data-val="1">开发态 Telemetry=1</button>
+          </div>
+        </div>
+        <div id="mos-sim-verdict" style="margin-bottom:12px;padding:10px 14px;border-radius:8px;background:rgba(92,208,179,0.08);border:1px solid rgba(92,208,179,0.28);font-size:13px;"></div>
+        <div class="two-col">
+          <div>
+            <div style="font-size:13px;font-weight:600;margin-bottom:4px;">HK 400W 4G 小球机全系统 DDR 总账对比（MB · 含 32 MB / 64 MB 红线）</div>
+            <div id="chart-mos-ddr-sim" class="chart-med" style="height:310px;"></div>
+          </div>
+          <div>
+            <div style="font-size:13px;font-weight:600;margin-bottom:4px;">易百纳黄区商业 SDK 同口径解剖：KMD (.ko) + 23 用户态 `.so` vs LiteOS-M（KB · 100% <code>measured</code>）</div>
+            <div id="chart-mos-driver-stack" class="chart-med" style="height:310px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel 2: Same-Silicon 10,000-Sample Real-Time Scheduling & Noise Bench -->
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Ⅱ. 同芯片 950 MHz 调度延迟对决（10,000 次实测 · 对数坐标 µs）</h2>
+              <p class="hint">同一颗 Cortex-A7 MP2：LiteOS-M / RT-Thread (24 MHz <code>CNTPCT</code>) vs Linux 5.10 (<code>CLOCK_MONOTONIC</code> / 出厂 <code>HZ=100</code> 无 HRTIMER)</p>
+            </div>
+          </div>
+          <div id="chart-mos-sched-latency" class="chart-med" style="height:300px;"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Ⅲ. SMP 核亲和性去毛刺 &amp; 空载底噪对比（<code>measured</code>）</h2>
+              <p class="hint">RT-Thread R3→R4 将 Timer/BH 绑 Core 1 后尾延迟 <b>1205.6 → 57.2–127.4 µs</b>（可 1:1 复刻至 LiteOS-M）</p>
+            </div>
+          </div>
+          <div id="chart-mos-tail-noise" class="chart-med" style="height:300px;"></div>
+        </div>
+      </div>
+
+      <!-- Panel 3: Commercial KMD + 23 UMD .so + HK 10 Custom ko Filterable Table -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Ⅳ. 易百纳黄区商业 SDK（KMD + 23 `.so`）与 HK 10 自研模块全口径明细表</h2>
+            <p class="hint">直读本地 <code>hi3516cv610_musl.tar.gz</code> ELF <code>PT_LOAD</code>/4KB 页对齐，揭露 <code>lsmod</code> 隐藏的 <b>2,524.0 KB (2.46 MB)</b> 用户态 <code>.so</code> 成本</p>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;" id="mos-tbl-filters">
+            <button class="btn btn-xs btn-accent mos-tbl-btn" data-cat="umd_so">黄区用户态 23 `.so` (2.46 MB)</button>
+            <button class="btn btn-xs mos-tbl-btn" data-cat="kmd">黄区商业 KMD 32 `.ko` (2.35 MB)</button>
+            <button class="btn btn-xs mos-tbl-btn" data-cat="hk_cust">HK 现网 10 自研 `.ko` (620 KB)</button>
+          </div>
+        </div>
+        <div class="table-wrap" style="max-height:360px;overflow:auto;">
+          <table class="data-table">
+            <thead id="mos-detail-thead"></thead>
+            <tbody id="mos-detail-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Panel 4: RTOS Gate Matrix + Dual-Source Migration to LiteOS-M -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Ⅴ. 三平台工程门禁矩阵 &amp; 双源（Linux KMD SDK + RT-Thread R4）向 LiteOS-M 迁移路线</h2>
+            <p class="hint">战略终局：先用 1–2 周将 RT-Thread R4 已验证的 4 项硬能力回迁 LiteOS-M，再统一承接 HK 现网 Linux 与 RT-Thread 双源，达成 <b>32 MB DDR + &lt;1.2s 冷启 + 0 兼容垫片</b> 竞争领先</p>
+          </div>
+        </div>
+        <div class="table-wrap" style="margin-bottom:16px;">
+          <table class="data-table">
+            <thead>
+              <tr><th>验收门禁 / 关键能力</th><th>LiteOS-M Evolve</th><th>RT-Thread 5.2.2 R4</th><th>Linux 5.10.221</th></tr>
+            </thead>
+            <tbody id="mos-gates-tbody"></tbody>
+          </table>
+        </div>
+        <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:0;">
+          <div class="kpi-card kpi-blue">
+            <div class="kpi-label">Phase 0 · W1–W2 (LiteOS 补短板)</div>
+            <div class="kpi-val" style="font-size:20px;">4 项 R4 回迁</div>
+            <div class="kpi-sub">① 4KB L2 MMU W^X (<code>194 LoC</code>)<br/>② SDIO0+FatFs+LittleFS (<code>~44 KB</code>)<br/>③ 56KB AAC 栈+保护页<br/>④ SMP 亲和性去毛刺 (<code>&lt;150µs</code>)</div>
+          </div>
+          <div class="kpi-card kpi-teal">
+            <div class="kpi-label">Phase 1 · W3–W5 (黄区 400W PoC)</div>
+            <div class="kpi-val" style="font-size:20px;">32 MB 硬墙</div>
+            <div class="kpi-sub">合入易百纳黄区 C 源码、删 <code>blue_zone_compat</code>、开 VPSS-VENC Wrap + 400W/768×432 双码流 + SVP，目标 <b>&le;25.5 MB</b></div>
+          </div>
+          <div class="kpi-card kpi-gold">
+            <div class="kpi-label">Phase 2 · W6–W9 (4G + HK 全栈)</div>
+            <div class="kpi-val" style="font-size:20px;">4G + TLS + TF</div>
+            <div class="kpi-sub">USB 2.0 ECM/RNDIS (备选 UART PPPoS) + mbedTLS(SPACC 硬件卸载) + <code>hikio/hikcore/godeye/alarm</code> + PTZ/IR-CUT/TF 环录</div>
+          </div>
+          <div class="kpi-card kpi-green">
+            <div class="kpi-label">Phase 3 · W10–W12 (竞争领先签收)</div>
+            <div class="kpi-val" style="font-size:20px;">BOM 降档</div>
+            <div class="kpi-sub">7×24h 烤机 TLSF 碎片 <code>&lt;5%</code>、0 泄漏、1000 次掉电 LittleFS 0 损、冷启首帧 <code>&lt;1.2s</code>、32 MB DDR + 8/16 MB NOR 切量产</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: CS5186 4K & 3DNR DUAL-ISO BENCHMARKS ==================== -->
     <section id="tab-cs5186" class="tab-panel">
       <!-- Scenario Switcher & Headline -->
       <div class="card cs-hero-card">
@@ -1023,10 +1445,10 @@
   </div>
 
   <footer class="footer">
-    <span>CV610 LiteOS-M Evolve Bring-up Studio · 全部指标源自实板日志 (<code>REAL</code>) · Zero SPI NAND Writes · Apache-2.0 Clean-Room Adapt</span>
+    <span>CV610 Multi-OS Bring-up Studio (LiteOS-M Evolve · RT-Thread 5.2.2 R4 · Linux 5.10.221) · 全部指标源自实板日志与 ELF (<code>measured</code>) · Zero SPI NAND Writes · Apache-2.0</span>
   </footer>
 
   <script>window.STUDIO_STATIC = true;</script>
-  <script src="./app.js?v=4"></script>
+  <script src="./app.js?v=8"></script>
 </body>
 </html>

@@ -1,9 +1,115 @@
 {
   "project": "cv610-liteos-evolve",
   "board": "Sunniwell Hi3516CV610 DevBoard V02 (ChipID 0x3516C613)",
-  "kernel": "OpenHarmony_liteos_evolve_20260824 @ 18efe2e (ARMv7-A SMP)",
-  "default_stream_url": "tcp://192.168.137.61:5002",
+  "kernel": "Multi-OS: LiteOS-M Evolve · RT-Thread 5.2.2 R4 · Linux 5.10.221 Baseline",
+  "default_stream_url": "tcp://192.168.3.114:5002",
+  "multi_os_ready": true,
   "logs": [
+    {
+      "name": "linux_cv610_umd_hk_flow_bench.log",
+      "title": "Linux 5.10 蓝区原厂 UMD 全并发 HK 业务流内存分解 + 10k 满载底噪实测",
+      "size": 92302
+    },
+    {
+      "name": "linux_cv610_kmd_hk_flow_bench.log",
+      "title": "Linux 5.10 商业黄区 KMD 全并发 HK 业务流内存分解 + 10k 满载底噪实测",
+      "size": 75633
+    },
+    {
+      "name": "linux_cv610_kmd_commercial_baseline.log",
+      "title": "Linux 5.10 商业黄区 KMD 32/32 .ko + 23/23 .so 全量活态实板基线",
+      "size": 61487
+    },
+    {
+      "name": "rtthread_r4_hk_dfs_boot.log",
+      "title": "RT-Thread R4 HK 28/28 + DFS/LittleFS/SDIO0 + 4KB MMU W^X + 10k 噪声基准",
+      "size": 28784
+    },
+    {
+      "name": "rtthread_r4_hk_stream_verify.log",
+      "title": "RT-Thread R4 实时 Wi-Fi 6 H.265 推流 + STATS JSON 遥测验收",
+      "size": 1151
+    },
+    {
+      "name": "m4cd_hk_gates_pass.log",
+      "title": "LiteOS-M HK 28/28 7/7 硬件全功能门禁 + 27.67 MB 实板验收",
+      "size": 24439
+    },
+    {
+      "name": "linux_cv610_full_baseline.log",
+      "title": "Linux 5.10.221 同板只读完整基线 (Kernel/Slab/lsmod/.so/10k 切换&定时)",
+      "size": 149538
+    },
+    {
+      "name": "liteos_m3_wifi_noise_bench.log",
+      "title": "LiteOS-M M3+WiFi 10,000 次 CNTPCT 噪声与上下文切换基准",
+      "size": 20698
+    },
+    {
+      "name": "liteos_m2b_base_noise_bench.log",
+      "title": "LiteOS-M Base (M2B) 10,000 次 CNTPCT 空载底座基准",
+      "size": 8638
+    },
+    {
+      "name": "liteos_m2b_wifi_noise_bench.log",
+      "title": "LiteOS-M M2B+WiFi 10,000 次 CNTPCT 基准",
+      "size": 16316
+    },
+    {
+      "name": "rtthread_r3_step1_timer_fix.log",
+      "title": "RT-Thread R3 Timer 亲和性去毛刺 (1205us -> 57us 实板验证)",
+      "size": 21915
+    },
+    {
+      "name": "rtthread_r3_cs5186_wifi_boot.log",
+      "title": "RT-Thread R3 CS5186 Wi-Fi 6 H.265 首次实板点亮",
+      "size": 21546
+    },
+    {
+      "name": "rtthread_r2_dfs_boot.log",
+      "title": "RT-Thread R2 + DFS/FatFs/LittleFS + 4KB MMU W^X 实板门禁",
+      "size": 11240
+    },
+    {
+      "name": "rtthread_r2_wifi_net_bench.log",
+      "title": "RT-Thread R2 WS73 Wi-Fi 6 无线吞吐 (14.50 / 10.38 Mbps)",
+      "size": 3289
+    },
+    {
+      "name": "rtthread_r2_base_boot.log",
+      "title": "RT-Thread R2 Base 10,000 次 CNTPCT 基准 (0.193% CPU)",
+      "size": 9778
+    },
+    {
+      "name": "m4cd_wifi_final.log",
+      "title": "M4-c/d WS73 Wi-Fi 6 实板启动 + WPA2-PSK 4次握手 + DHCP + 1080p",
+      "size": 21445
+    },
+    {
+      "name": "m4cd_wifi_bench.log",
+      "title": "M4-c/d WS73 Wi-Fi 6 无线 Ping / TCP 吞吐 / 1080p 零误差解码验收",
+      "size": 1528
+    },
+    {
+      "name": "m4b_plat_boot.log",
+      "title": "M4-b WS73 plat_soc + 内嵌 FW 50ms 下发 + BSP_READY 实板启动",
+      "size": 15381
+    },
+    {
+      "name": "m4a_sdio1_boot.log",
+      "title": "M4-a CV610 SDIO1 50MHz 4-bit ADMA2 + WS73 枚举实板启动",
+      "size": 10598
+    },
+    {
+      "name": "m3_cs5186_min_boot.log",
+      "title": "M3 CS5186 单目裁剪基线 (ENABLE_WIFI=0, 64MB DDR)",
+      "size": 11945
+    },
+    {
+      "name": "linux_idle_baseline.log",
+      "title": "Linux 5.10 商业版含 Wi-Fi 空载基线对比",
+      "size": 5761
+    },
     {
       "name": "m3_cs5186_4k_fast_motion.log",
       "title": "CS5186 4K15 亮光 ISO 100 剧烈运动 (黄物挥舞 0 鬼影)",

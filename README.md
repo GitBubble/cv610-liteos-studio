@@ -1,22 +1,21 @@
 <p align="center">
-  <b>Hi3516CV610 LiteOS-M Evolve · 实板交互复盘看板</b>
+  <b>Hi3516CV610 Multi-OS Bring-up Studio · 实板交互复盘与四平台 HK Benchmark 看板</b>
 </p>
 
 <h1 align="center">cv610-liteos-studio</h1>
 
 <p align="center">
-  <b>面向 Hi3516CV610 LiteOS-M Evolve 移植项目的 Manim 黑板风实板交互复盘看板</b>
+  <b>面向 Hi3516CV610 四平台（LiteOS-M / RT-Thread R4 / Linux KMD / Linux UMD）的 Manim 黑板风实板交互看板</b>
   <br>
-  覆盖 OS04D10 27 MB 硬墙 1080p30 推流与 CS5186 真 4K@15fps 双极端 ISO 3DNR 实测全链路证据
+  覆盖 HK 全并发 DDR/调度四 OS 实测 Benchmark、OS04D10 27 MB 硬墙、CS5186 真 4K15 双 ISO 3DNR 与 37 份原始日志
 </p>
 
 <p align="center">
   <a href="https://gitbubble.github.io/cv610-liteos-studio/"><img src="https://img.shields.io/badge/Live_Studio-GitHub_Pages-5CD0B3?style=flat-square" alt="Live Studio"></a>
-  <img src="https://img.shields.io/badge/OS04D10_RAM-18.76%2F27.00_MB-58C4DD?style=flat-square" alt="OS04D10 RAM">
-  <img src="https://img.shields.io/badge/CS5186_4K15-55.28_MB-29ABCA?style=flat-square" alt="CS5186 4K15 RAM">
-  <img src="https://img.shields.io/badge/Dark_ISO_3.27M-43.9x_Noise_Down-83C167?style=flat-square" alt="Dark Noise Reduction">
-  <img src="https://img.shields.io/badge/Bright_ISO_100-0_Ghosting_66ms-F0AC5F?style=flat-square" alt="Bright Motion">
-  <img src="https://img.shields.io/badge/Burn_In-675k_Frames_0_Drops-9A72AC?style=flat-square" alt="Burn In">
+  <img src="https://img.shields.io/badge/4--OS_HK_DDR-27.67_vs_61.32_MB-brightgreen?style=flat-square" alt="4-OS HK DDR">
+  <img src="https://img.shields.io/badge/Non--MMZ_Save-22.88--26.77_MB-58C4DD?style=flat-square" alt="Non-MMZ Save">
+  <img src="https://img.shields.io/badge/RTT_R4_Tail-127.4_us_(33x_vs_Linux)-83C167?style=flat-square" alt="Tail Latency">
+  <img src="https://img.shields.io/badge/CS5186_4K15-55.28_MB_0_Drops-F0AC5F?style=flat-square" alt="CS5186 4K15">
   <img src="https://img.shields.io/badge/License-Apache_2.0-lightgrey?style=flat-square" alt="License">
 </p>
 
@@ -40,24 +39,23 @@
 
 ## Release Notes
 
+### v1.3.0
+- 新增 HK 四平台实板 Benchmark 面板（`#multios`）与 `docs/data/hk_4os_benchmark.json`（LiteOS 27.67 vs Linux KMD 56.82 / UMD 61.32 MB）。
+- 实时 Dashboard 升级四 OS 自动识别（Linux KMD/UMD 进程 RSS/PSS 与 `sdk_server` 拆行）并放通 `rtsp://` 视频桥。
+- 原始日志浏览器扩容至 37 份实板日志，纳入 Linux KMD / UMD 全并发压测完整记录。
+
 ### v1.2.0
-- 新增 CS5186 真 4K@15fps 双极端 ISO（暗光 `ISO 3,276,750` 与亮光剧烈运动 `ISO 100`）交互式对比看板与场景切换器。
-- 新增 6 档全配置分模块实测内存堆叠图（精确对齐板端 `mem_audit` 字节明细，标出 27 MB 与 64 MB 边界）。
-- 新增全屏 1:1 Lightbox 放大镜、URL Hash 直达（`#cs5186` / `#hardware` / `#logs`）及 16 份原始实板串口日志检索。
-- 新增纯静态导出模式，兼容 GitHub Pages 永久静态托管与本机 8768 实时 MJPEG 推流双运行态。
+- 新增 CS5186 真 4K@15fps 双极端 ISO（暗光 `ISO 3,276,750` 与亮光剧烈运动 `ISO 100`）对比看板与 6 档内存堆叠图。
+- 新增全屏 1:1 Lightbox 放大镜、URL Hash 直达及纯静态 GitHub Pages 导出模式。
 
-### v1.1.0
-- 完成 OS04D10 27 MB 硬墙内存显微镜、SW1301 拨码电路交互仿真器、6 大实板踩坑复盘与 94.72 Mbps 网测可视化。
+## 四平台 HK 业务流同芯片实板 Benchmark（`measured`）
 
-## 实板核心量化对照
-
-| 实测工况（Hi3516CV610 LiteOS-M） | 整机 Live RAM | 帧率 / 码率 | 降噪与锐度表现（相对 3DNR OFF） | 稳定性 / 门禁 |
-| --- | --- | --- | --- | --- |
-| OS04D10 1080p30 H.265（27 MB 硬墙） | 18.76 / 27.00 MB | 30.0 fps · 1973.9 kbps | 余量 8.24 MB · 0 告警 | Linux SVC 0 · 0 错帧 |
-| CS5186 1080p15 暗光 ISO 3,276,750（B2 Full PQ） | 36.56 MB | 15.0 fps · 1319.0 kbps (-35.3%) | TempMAD Y 31.5x 下降 · 彩条 UVstd -47.4% | 2x3 矩阵实板验准 |
-| CS5186 真 4K15 暗光 ISO 3,276,750（4K-C Full PQ） | 55.28 / 64.00 MB | 15.0 fps · 3951.0 kbps | TempMAD Y 43.9x 下降 · 亮窗 53.9x 下降 | SEG_COMPACT 省 7.88 MB |
-| CS5186 真 4K15 亮光运动 ISO 100（Full PQ） | 55.28 / 64.00 MB | 15.0 fps · 3984.9 kbps (-7.5%) | 墙/顶噪点 -62.2%/-63.0% · 锐度 +17.1%/+25.3% | 0 鬼影 · 66 ms 回清 |
-| CS5186 真 4K15 连续烤机（过夜实测） | 55.28 / 64.00 MB | 15.0 fps · 4021 kbps | 累计 675,673 帧（12.5h+ · 18.07 GB） | VI 负载 67% · 0 丢帧 |
+| 实测平台（Hi3516CV610 · CS5186 4K · HK 7/7 全并发） | 非 MMZ 实占 | MMZ 实测 | 整机总 DDR（原貌 / 同参归一化） | 满载切换 `p50 / max` | 1ms 定时 `p50 / max` |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| **LiteOS-M Evolve** (单镜像 28/28) | **5.66 MB** | 22.01 MB | **27.67 / 27.67 MB** | **1.333 / 922.2 us** | **0.208 / 2.042 us** |
+| **RT-Thread 5.2.2 R4** (28/28+DFS+W^X) | **5.96 MB** | 22.01 MB | **27.97 / 27.97 MB** | **1.458 / 127.4 us** | **0.292 / 23.667 us** |
+| **Linux 5.10 商业黄区 KMD** (35 `.ko` + 单进程) | 28.54 MB | 28.29 MB | 56.82 / 50.55 MB | 10.916 / 4,222.7 us | 8,994.6 / 11,414.0 us |
+| **Linux 5.10 蓝区原厂 UMD** (23 `.ko` + `sdk_server`) | 32.43 MB | 28.89 MB | 61.32 / 54.44 MB | 10.875 / 4,321.4 us | 9,001.1 / 11,711.2 us |
 
 ## 快速开始
 
@@ -71,9 +69,10 @@ cd cv610-liteos-studio/docs && python3 -m http.server 8768
 直达子页面：
 
 - [全景与 27 MB 内存显微镜](https://gitbubble.github.io/cv610-liteos-studio/#overview)
+- [四平台 HK Benchmark 与 32 MB 迁移台](https://gitbubble.github.io/cv610-liteos-studio/#multios)
 - [CS5186 真 4K 与 3DNR 双 ISO 实测](https://gitbubble.github.io/cv610-liteos-studio/#cs5186)
 - [SW1301 拨码电路仿真与双摄硬件对照](https://gitbubble.github.io/cv610-liteos-studio/#hardware)
-- [原始实板日志浏览器（16 份串口与门禁日志）](https://gitbubble.github.io/cv610-liteos-studio/#logs)
+- [原始实板日志浏览器（37 份串口与门禁日志）](https://gitbubble.github.io/cv610-liteos-studio/#logs)
 
 ## 站点架构
 
@@ -94,6 +93,7 @@ Hi3516CV610 LiteOS-M 实板串口 + TCP:5002 码流
 
 <p align="center">
   <a href="https://gitbubble.github.io/cv610-liteos-studio/">在线看板</a> ·
+  <a href="https://gitbubble.github.io/cv610-liteos-studio/#multios">四平台 HK Benchmark</a> ·
   <a href="https://gitbubble.github.io/cv610-liteos-studio/#cs5186">双 ISO 实测</a> ·
   <a href="https://gitbubble.github.io/cv610-liteos-studio/#logs">原始日志</a>
 </p>

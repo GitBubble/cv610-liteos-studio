@@ -1,0 +1,245 @@
+{
+  "schema": "cv610-hk-4os-benchmark/v1.0",
+  "label": "measured",
+  "target_scenario": "HK 4G IPC (CS5186 4K -> Main H.265 1080p15 + Sub H.265 768x432 VBR + RGN CLUT2 OSD + VGS Scale + JPEGE + Audio AI/AO/G.711/AAC-LC + SVP ACL + SPACC Cipher/KM + WS73 Wi-Fi 6)",
+  "hardware": {
+    "board": "Sunniwell Hi3516CV610 DevBoard V02",
+    "soc": "Hi3516CV610 (ChipID 0x3516C613, Dual Cortex-A7 MP2 @ 950 MHz, 24 MHz CNTPCT)",
+    "ddr": "128 MB DDR3L (Linux mem=56M + 72M MMZ; RTOS 30 MB hard wall)",
+    "sensor": "CS5186 4K 4-lane MIPI-RX (3840x2160@15fps, GXA543U Ch0)",
+    "flash_writes": 0,
+    "mtd2_sha256": "09f44c588177543c818681fb20b6204030e6aff7ddabeadd433802c78befb75f"
+  },
+  "scope_exclusions_not_measured": [
+    "HK 现网 10 个客户自研 .ko (静态 lsmod 体量 620 KB，无源码未运行态注入)",
+    "HK 私有云协议栈、4G 模组拨号守护与商业大模型权重文件 (以板载 WS73 Wi-Fi 6 替代无线链路)"
+  ],
+  "platforms": [
+    {
+      "id": "liteos_m",
+      "name": "LiteOS-M Evolve",
+      "arch_mode": "单镜像 28/28 原生直连 (无兼容垫片 / 0 Linux SVC)",
+      "label": "measured",
+      "sources": [
+        "logs/m4cd_hk_gates_pass.log",
+        "logs/liteos_m3_wifi_noise_bench.log",
+        "logs/liteos_m2b_wifi_noise_bench.log"
+      ],
+      "gates": {
+        "hk_7of7": "7/7 PASS",
+        "storage_dfs": "Phase 0.2 回迁",
+        "mmu_wx_4kb": "Phase 0.1 回迁"
+      },
+      "ddr_kb": {
+        "static_or_kernel_kb": 3672.8,
+        "dynamic_or_heap_peak_kb": 1990.9,
+        "dma_uncached_kb": 136.0,
+        "user_proc_pss_kb": 0.0,
+        "non_mmz_phys_kb": 5799.6,
+        "non_mmz_eff_kb": 5799.6,
+        "mmz_peak_kb": 22536.0,
+        "grand_raw_kb": 28335.6,
+        "grand_norm_mmz_kb": 28335.6
+      },
+      "ddr_mb": {
+        "non_mmz_phys_mb": 5.66,
+        "non_mmz_eff_mb": 5.66,
+        "mmz_peak_mb": 22.01,
+        "grand_raw_mb": 27.67,
+        "grand_norm_mmz_mb": 27.67
+      },
+      "sched_noise_us": {
+        "workload": "M3 1080p15 视频 + WS73 Wi-Fi 6 (10,000 samples, 24 MHz CNTPCT)",
+        "ctx_p50_us": 1.333,
+        "ctx_p99_us": 1.583,
+        "ctx_p999_us": null,
+        "ctx_max_us": 922.208,
+        "ctx_fifo_p50_us": 1.333,
+        "ctx_fifo_p99_us": 1.583,
+        "ctx_fifo_max_us": 922.208,
+        "timer_1ms_p50_us": 0.208,
+        "timer_1ms_max_us": 2.042,
+        "idle_tick_cpu_pct": 0.383,
+        "bg_ctxt_per_s": null,
+        "bg_intr_per_s": null
+      }
+    },
+    {
+      "id": "rtthread_r4",
+      "name": "RT-Thread 5.2.2 R4",
+      "arch_mode": "单镜像 28/28 + 4KB L2 MMU W^X + DFS/FatFs/LittleFS + SDIO0",
+      "label": "measured",
+      "sources": [
+        "logs/rtthread_r4_hk_dfs_boot.log"
+      ],
+      "gates": {
+        "hk_7of7": "7/7 PASS",
+        "storage_dfs": "fs_gate ALL_PASS",
+        "mmu_wx_4kb": "DFSR=0x080F PASS"
+      },
+      "ddr_kb": {
+        "static_or_kernel_kb": 11.2,
+        "dynamic_or_heap_peak_kb": 2264.4,
+        "dma_uncached_kb": 136.0,
+        "user_proc_pss_kb": 0.0,
+        "non_mmz_phys_kb": 6106.0,
+        "non_mmz_eff_kb": 6106.0,
+        "mmz_peak_kb": 22536.0,
+        "grand_raw_kb": 28642.0,
+        "grand_norm_mmz_kb": 28642.0
+      },
+      "ddr_mb": {
+        "non_mmz_phys_mb": 5.96,
+        "non_mmz_eff_mb": 5.96,
+        "mmz_peak_mb": 22.01,
+        "grand_raw_mb": 27.97,
+        "grand_norm_mmz_mb": 27.97
+      },
+      "sched_noise_us": {
+        "workload": "HK 28/28 + DFS/LittleFS + WS73 Wi-Fi 6 + Timer/BH 绑 Core 1 (10,000 samples, 24 MHz CNTPCT)",
+        "ctx_p50_us": 1.458,
+        "ctx_p99_us": 1.583,
+        "ctx_p999_us": null,
+        "ctx_max_us": 127.375,
+        "ctx_fifo_p50_us": 1.458,
+        "ctx_fifo_p99_us": 1.583,
+        "ctx_fifo_max_us": 127.375,
+        "timer_1ms_p50_us": 0.292,
+        "timer_1ms_max_us": 23.667,
+        "idle_tick_cpu_pct": 0.374,
+        "bg_ctxt_per_s": null,
+        "bg_intr_per_s": null
+      }
+    },
+    {
+      "id": "linux_kmd",
+      "name": "Linux 5.10.221 (商业黄区 KMD)",
+      "arch_mode": "35 .ko (32 HK KMD + 3 WS73 Wi-Fi) + 单业务进程 (49 .so)",
+      "label": "measured",
+      "sources": [
+        "logs/linux_cv610_kmd_hk_flow_bench.log",
+        "studio/evidence/linux_kmd_hk_flow_measured.json",
+        "logs/linux_cv610_kmd_commercial_baseline.log"
+      ],
+      "gates": {
+        "hk_7of7": "7/7 PASS (实板并发)",
+        "storage_dfs": "UBIFS (SPI NAND)",
+        "mmu_wx_4kb": "完整进程页表隔离"
+      },
+      "ddr_kb": {
+        "static_or_kernel_kb": 7244,
+        "buddy_ko_vmalloc_phys_kb": 9792,
+        "slab_kb": 6328,
+        "kstack_pte_kb": 756,
+        "anon_pages_kb": 1848,
+        "mapped_cached_kb": 3256,
+        "lsmod_kb": 3512.0,
+        "user_proc_rss_kb": 3732,
+        "user_proc_pss_kb": 3474,
+        "non_mmz_phys_kb": 29224,
+        "non_mmz_eff_kb": 28528,
+        "mmz_peak_kb": 28964,
+        "mmz_blocks": 52,
+        "grand_raw_kb": 58188,
+        "grand_norm_mmz_kb": 51760.0
+      },
+      "ddr_mb": {
+        "non_mmz_phys_mb": 28.54,
+        "non_mmz_eff_mb": 27.86,
+        "user_proc_pss_mb": 3.39,
+        "mmz_peak_mb": 28.29,
+        "grand_raw_mb": 56.82,
+        "grand_norm_mmz_mb": 50.55
+      },
+      "sched_noise_us": {
+        "workload": "HK 7/7 全并发满载 (主1080p15+子768x432+RGN+VGS+JPEG+Audio+SVP+Cipher, 10,000 samples, HZ=100)",
+        "ctx_p50_us": 10.875,
+        "ctx_p99_us": 12.834,
+        "ctx_p999_us": 141.25,
+        "ctx_max_us": 4090.041,
+        "ctx_fifo_p50_us": 10.916,
+        "ctx_fifo_p99_us": 12.959,
+        "ctx_fifo_p999_us": 154.917,
+        "ctx_fifo_max_us": 4222.708,
+        "timer_1ms_p50_us": 8994.625,
+        "timer_1ms_max_us": 11413.958,
+        "timer_10ms_p50_us": 9995.916,
+        "timer_10ms_max_us": 10937.042,
+        "bg_ctxt_per_s": 756.2,
+        "bg_intr_per_s": 684.4
+      }
+    },
+    {
+      "id": "linux_umd",
+      "name": "Linux 5.10.221 (蓝区原厂 UMD)",
+      "arch_mode": "23 .ko + sdk_server (27线程 UDS 守护) + 业务客户端 (57 .so)",
+      "label": "measured",
+      "sources": [
+        "logs/linux_cv610_umd_hk_flow_bench.log",
+        "studio/evidence/linux_umd_hk_flow_measured.json",
+        "logs/linux_cv610_full_baseline.log"
+      ],
+      "gates": {
+        "hk_7of7": "7/7 PASS (实板 UDS 并发)",
+        "storage_dfs": "UBIFS (SPI NAND)",
+        "mmu_wx_4kb": "完整进程页表隔离"
+      },
+      "ddr_kb": {
+        "static_or_kernel_kb": 7244,
+        "buddy_ko_vmalloc_phys_kb": 7132,
+        "slab_kb": 6972,
+        "kstack_pte_kb": 1200,
+        "anon_pages_kb": 4564,
+        "mapped_cached_kb": 6096,
+        "lsmod_kb": 1284.0,
+        "sdk_server_rss_kb": 5628,
+        "sdk_server_pss_kb": 5239,
+        "client_rss_kb": 4004,
+        "client_pss_kb": 3615,
+        "user_proc_pss_kb": 8854,
+        "non_mmz_phys_kb": 33208,
+        "non_mmz_eff_kb": 29600,
+        "mmz_peak_kb": 29584,
+        "mmz_blocks": 55,
+        "grand_raw_kb": 62792,
+        "grand_norm_mmz_kb": 55744.0
+      },
+      "ddr_mb": {
+        "non_mmz_phys_mb": 32.43,
+        "non_mmz_eff_mb": 28.91,
+        "sdk_server_pss_mb": 5.12,
+        "client_pss_mb": 3.53,
+        "user_proc_pss_mb": 8.65,
+        "mmz_peak_mb": 28.89,
+        "grand_raw_mb": 61.32,
+        "grand_norm_mmz_mb": 54.44
+      },
+      "sched_noise_us": {
+        "workload": "HK 7/7 全并发满载 (经 /tmp/osal_uds_server.sock 跨进程卸载, 10,000 samples, HZ=100)",
+        "ctx_p50_us": 10.875,
+        "ctx_p99_us": 12.916,
+        "ctx_p999_us": 147.042,
+        "ctx_max_us": 4321.417,
+        "ctx_fifo_p50_us": 10.916,
+        "ctx_fifo_p99_us": 13.083,
+        "ctx_fifo_p999_us": 150.417,
+        "ctx_fifo_max_us": 1188.292,
+        "timer_1ms_p50_us": 9001.125,
+        "timer_1ms_max_us": 11711.208,
+        "timer_10ms_p50_us": 9993.334,
+        "timer_10ms_max_us": 12496.959,
+        "bg_ctxt_per_s": 3245.4,
+        "bg_intr_per_s": 884.0
+      }
+    }
+  ],
+  "key_deltas": {
+    "liteos_vs_linux_kmd_non_mmz_save_mb": 22.88,
+    "liteos_vs_linux_umd_non_mmz_save_mb": 26.77,
+    "umd_vs_kmd_non_mmz_penalty_mb": 3.89,
+    "umd_vs_kmd_grand_penalty_mb": 4.5,
+    "umd_vs_kmd_bg_ctxt_ratio": 4.29,
+    "liteos_vs_linux_kmd_ctx_p50_speedup": 8.19,
+    "rtt_vs_linux_kmd_ctx_max_ratio": 33.2
+  }
+}

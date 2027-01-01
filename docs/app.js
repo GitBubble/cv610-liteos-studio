@@ -38,6 +38,13 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
   }
+  const jumpMosBtn = document.getElementById("btn-jump-multios");
+  if (jumpMosBtn) {
+    jumpMosBtn.addEventListener("click", () => {
+      switchTab("multios");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
   window.addEventListener("hashchange", () => {
     const h = window.location.hash.replace(/^#/, "");
     if (h) switchTab(h, false);
@@ -595,7 +602,7 @@
   let liveActive = false;
 
   function syncStreamAddrBar(url) {
-    const u = (url || "tcp://192.168.137.61:5002").trim();
+    const u = (url || "tcp://192.168.3.114:5002").trim();
     document.getElementById("addr-tcp-url").textContent = u;
     document.getElementById("addr-ffplay-cmd").textContent = `ffplay -fflags nobuffer ${u}`;
     const origin = window.location.origin || "http://127.0.0.1:8768";
@@ -603,7 +610,7 @@
   }
 
   function startLiveStream() {
-    const u = liveUrlInput.value.trim() || "tcp://192.168.137.61:5002";
+    const u = liveUrlInput.value.trim() || "tcp://192.168.3.114:5002";
     syncStreamAddrBar(u);
     liveActive = true;
     livePh.style.display = "none";
@@ -661,7 +668,7 @@
         if (liveActive) {
           liveImg.style.display = "none";
           livePh.style.display = "block";
-          livePh.innerHTML = `<div class="live-ph-title" style="color:${C.red};">拉流连接失败</div><div class="live-ph-sub">${escapeHtml(st.error || "请检查开发板 192.168.137.61:5002 是否在线")}</div>`;
+          livePh.innerHTML = `<div class="live-ph-title" style="color:${C.red};">拉流连接失败</div><div class="live-ph-sub">${escapeHtml(st.error || "请检查开发板 192.168.3.114:5002 是否在线")}</div>`;
         }
       } else if (state === "connecting") {
         hudText.textContent = `CONNECTING · ${st.url} ...`;
@@ -709,6 +716,369 @@
       } catch (_) {}
     });
   });
+
+  /* ==================== 8B. REAL-TIME BOARD DDR & MODULE DASHBOARD ==================== */
+  let chartLiveModBar = null;
+  let chartLiveDdrTrend = null;
+
+  function fmtKB(bytes) {
+    if (!bytes) return "0 KB";
+    return bytes >= 1048576
+      ? `${(bytes / 1048576).toFixed(2)} MB`
+      : `${(bytes / 1024).toFixed(1)} KB`;
+  }
+
+  function initBoardDashboardCharts() {
+    const elBar = document.getElementById("chart-live-mod-bar");
+    const elTrend = document.getElementById("chart-live-ddr-trend");
+    if (elBar) {
+      chartLiveModBar = echarts.init(elBar);
+      charts.liveModBar = chartLiveModBar;
+      chartLiveModBar.setOption({
+        backgroundColor: "transparent",
+        tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
+        legend: { data: ["静态代码/ROM", "任务栈", "DMA", "MMZ", "动态堆池"], textStyle: { color: C.muted, fontSize: 10 }, top: 0 },
+        grid: { left: 135, right: 18, top: 28, bottom: 22 },
+        xAxis: { type: "value", name: "KB", axisLabel: { color: C.muted, fontSize: 10 }, splitLine: { lineStyle: { color: "rgba(88,196,221,0.1)" } } },
+        yAxis: { type: "category", data: [], axisLabel: { color: C.chalk, fontSize: 10 }, axisLine: { lineStyle: { color: "rgba(88,196,221,0.25)" } } },
+        series: [
+          { name: "静态代码/ROM", type: "bar", stack: "ddr", itemStyle: { color: C.blue }, data: [] },
+          { name: "任务栈", type: "bar", stack: "ddr", itemStyle: { color: C.green }, data: [] },
+          { name: "DMA", type: "bar", stack: "ddr", itemStyle: { color: C.gold }, data: [] },
+          { name: "MMZ", type: "bar", stack: "ddr", itemStyle: { color: C.purple }, data: [] },
+          { name: "动态堆池", type: "bar", stack: "ddr", itemStyle: { color: C.teal }, data: [] },
+        ],
+      });
+    }
+    if (elTrend) {
+      chartLiveDdrTrend = echarts.init(elTrend);
+      charts.liveDdrTrend = chartLiveDdrTrend;
+      chartLiveDdrTrend.setOption({
+        backgroundColor: "transparent",
+        tooltip: { trigger: "axis" },
+        legend: { data: ["整机 DDR Live (MB)", "OS 堆 Live (KB)"], textStyle: { color: C.muted, fontSize: 10 }, top: 0 },
+        grid: { left: 46, right: 54, top: 28, bottom: 22 },
+        xAxis: { type: "category", data: [], axisLabel: { color: C.muted, fontSize: 10 }, axisLine: { lineStyle: { color: "rgba(88,196,221,0.25)" } } },
+        yAxis: [
+          { type: "value", name: "MB", scale: true, axisLabel: { color: C.teal, fontSize: 10 }, splitLine: { lineStyle: { color: "rgba(88,196,221,0.08)" } } },
+          { type: "value", name: "KB", scale: true, axisLabel: { color: C.gold, fontSize: 10 }, splitLine: { show: false } },
+        ],
+        series: [
+          { name: "整机 DDR Live (MB)", type: "line", smooth: true, showSymbol: false, lineStyle: { color: C.teal, width: 2 }, areaStyle: { color: "rgba(92,208,179,0.12)" }, data: [] },
+          { name: "OS 堆 Live (KB)", type: "line", yAxisIndex: 1, smooth: true, showSymbol: false, lineStyle: { color: C.gold, width: 2 }, data: [] },
+        ],
+      });
+    }
+  }
+
+  function extractHostFromUrl(url) {
+    try {
+      const m = (url || "").match(/(?:tcp|rtsp):\/\/([^:/]+)/i);
+      return m ? m[1] : "192.168.3.114";
+    } catch (_) {
+      return "192.168.3.114";
+    }
+  }
+
+  async function pollBoardStats(force = false) {
+    if (IS_STATIC) return;
+    const pill = document.getElementById("bd-pill");
+    if (!pill) return;
+    const host = extractHostFromUrl(liveUrlInput ? liveUrlInput.value : "");
+    try {
+      const resp = await fetch(`/api/live/board?host=${encodeURIComponent(host)}&port=5001${force ? "&force=1" : ""}`);
+      const d = await resp.json();
+      if (!d.online || !d.board) {
+        pill.className = "live-status-pill error";
+        pill.textContent = "OFFLINE";
+        document.getElementById("bd-meta").textContent = `${host}:5001 不可达 (${d.error || "timeout"})`;
+        return;
+      }
+
+      const b = d.board;
+      const os = b.os || {};
+      const dma = b.dma || {};
+      const mmz = b.mmz || {};
+      const gr = b.grand || {};
+      const bud = b.budget || {};
+      const venc = b.venc || {};
+      const wifi = b.wifi || {};
+
+      pill.className = "live-status-pill streaming";
+      pill.textContent = `LIVE · ${d.ts}`;
+      const osKey = b.os_name || "liteos_m";
+      const isLinux = osKey.startsWith("linux");
+      const isLinuxUmd = osKey === "linux_umd";
+      const linuxLabel = isLinuxUmd ? "Linux 5.10.221 (蓝区原厂 UMD)" : (osKey === "linux_kmd" ? "Linux 5.10.221 (商业黄区 KMD)" : "Linux 5.10.221");
+      const osBadge = document.getElementById("bd-os-badge");
+      if (osBadge) {
+        if (osKey === "rtthread") {
+          osBadge.textContent = "OS: RT-Thread 5.2.2 R4";
+          osBadge.className = "tag-green";
+        } else if (isLinuxUmd) {
+          osBadge.textContent = "OS: Linux 5.10.221 (蓝区原厂 UMD)";
+          osBadge.className = "tag-blue";
+        } else if (isLinux) {
+          osBadge.textContent = `OS: ${linuxLabel}`;
+          osBadge.className = "tag-gold";
+        } else {
+          osBadge.textContent = "OS: LiteOS-M Evolve";
+          osBadge.className = "tag-blue";
+        }
+      }
+      const bdSub = document.getElementById("bd-subtitle");
+      if (bdSub) {
+        bdSub.innerHTML = isLinux
+          ? `每 2 秒经无线网络直连 <code>${escapeHtml(d.host)}:5001 (STATS)</code> · 当前识别 <b>${linuxLabel}</b>，实时采集 <code>/proc/meminfo</code>、<code>/proc/umap/media-mem</code> 物理块与关键进程 RSS/PSS`
+          : `每 2 秒经无线网络直连 <code>${escapeHtml(d.host)}:5001 (STATS)</code> · 当前识别 <b>${osKey === "rtthread" ? "RT-Thread 5.2.2 R4" : "LiteOS-M Evolve"}</b>，采集真实 TLSF 堆、可核减 Telemetry 开销、DMA、MMZ 物理块与任务栈水线`;
+      }
+      const mmzTitle = document.getElementById("bd-mmz-title");
+      if (mmzTitle) {
+        mmzTitle.textContent = isLinux
+          ? "Linux /proc/umap/media-mem 实时 MMZ 物理块明细（按模块归类）"
+          : "Partition C 实时 MMZ 物理块明细（按模块归类）";
+      }
+      const tasksTitle = document.getElementById("bd-tasks-title");
+      if (tasksTitle) {
+        tasksTitle.textContent = isLinux
+          ? `${linuxLabel} 关键进程内存工作集监控 (RSS / PSS)`
+          : (osKey === "rtthread" ? "RT-Thread 5.2.2 R4 实时线程栈与峰值水线监控" : "LiteOS-M 实时任务栈与峰值水线监控");
+      }
+      const tasksThead = document.getElementById("bd-tasks-thead");
+      if (tasksThead) {
+        tasksThead.innerHTML = isLinux
+          ? "<tr><th>PID</th><th>进程名</th><th>角色归属</th><th>线程数</th><th>RSS (常驻集)</th><th>PSS (比例分摊)</th><th>占整机</th></tr>"
+          : "<tr><th>TID</th><th>任务名</th><th>归属模块</th><th>优先级</th><th>栈容量</th><th>峰值水线</th><th>使用率</th></tr>";
+      }
+      const thStack = document.getElementById("bd-mod-th-stack");
+      if (thStack) thStack.textContent = isLinux ? "关键进程 RSS (PSS)" : "实时任务栈 (峰值水线)";
+      const thHeap = document.getElementById("bd-mod-th-heap");
+      if (thHeap) thHeap.textContent = isLinux ? "内核动态区 (Slab/.ko)" : "动态堆对象池";
+      const telChip = document.getElementById("bd-telem-chip");
+      if (telChip) {
+        if (!isLinux && b.telemetry && b.telemetry.enabled && b.telemetry.total > 0) {
+          telChip.style.display = "inline-block";
+          telChip.textContent = `Telemetry 可核减: ${(b.telemetry.total / 1024).toFixed(1)} KB (静态 ${((b.telemetry.static || 0) / 1024).toFixed(1)}K + 堆 ${((b.telemetry.heap || 0) / 1024).toFixed(1)}K)`;
+        } else {
+          telChip.style.display = "none";
+        }
+      }
+      const upSec = Math.floor((b.uptime_ms || 0) / 1000);
+      const upStr = upSec >= 3600 ? `${Math.floor(upSec / 3600)}h${Math.floor((upSec % 3600) / 60)}m` : `${Math.floor(upSec / 60)}m${upSec % 60}s`;
+      document.getElementById("bd-meta").textContent = isLinux
+        ? `${d.host}:5001 · Linux 5.10.221 · Uptime ${upStr} · RTT ${d.rtt_ms} ms`
+        : `${d.host}:5001 · Uptime ${upStr} · Core0/1=${b.core0_ticks}/${b.core1_ticks} · RTT ${d.rtt_ms} ms`;
+
+      const totBudMB = (bud.total || 67108864) / 1048576;
+      const grLiveMB = (gr.live || 0) / 1048576;
+      const grPeakMB = (gr.peak || 0) / 1048576;
+      const netProdMB = (!isLinux && b.telemetry && b.telemetry.total) ? ((gr.peak - b.telemetry.total) / 1048576) : null;
+      document.getElementById("bd-grand-live").textContent = grLiveMB.toFixed(2);
+      document.getElementById("bd-grand-sub").innerHTML = `峰值 <b>${grPeakMB.toFixed(2)} MB</b> / 预算 ${totBudMB.toFixed(0)} MB` + (netProdMB !== null ? ` · 扣遥测净峰值 <b>${netProdMB.toFixed(2)} MB</b>` : ` · 剩余 <b>${(totBudMB - grLiveMB).toFixed(2)} MB</b>`);
+
+      const osCap = bud.os || 5242880;
+      const cardALbl = document.getElementById("bd-card-a-lbl");
+      if (cardALbl) cardALbl.textContent = isLinux ? (isLinuxUmd ? "Linux OS 域 · 内核+UMD+.so (LIVE)" : "Linux OS 域 · 内核+KMD+.so (LIVE)") : "Partition A · OS 静态+堆 (LIVE)";
+      const barALbl = document.getElementById("bd-bar-a-lbl");
+      if (barALbl) barALbl.textContent = isLinux ? `Linux OS 域 ${(osCap / 1048576).toFixed(1)} MB` : `Part A · OS ${(osCap / 1048576).toFixed(1)} MB`;
+      const barADesc = document.getElementById("bd-bar-a-desc");
+      if (barADesc) barADesc.textContent = isLinux ? (isLinuxUmd ? "(内核静态 + UMD/sdk_server/.so)" : "(内核静态 + 动态/KMD/.so)") : "(静态 + TLSF 堆)";
+      document.getElementById("bd-os-live").textContent = ((os.live || 0) / 1048576).toFixed(2);
+      document.getElementById("bd-os-sub").innerHTML = isLinux
+        ? `内核静态 ${(os.static_total / 1024).toFixed(0)} KB + 运行态动态 <b>${(os.heap_used / 1024).toFixed(0)} KB</b>（可用 ${(os.heap_free / 1024).toFixed(0)} KB）`
+        : `静态 ${(os.static_total / 1024).toFixed(0)} KB + 堆 <b>${(os.heap_used / 1024).toFixed(0)} KB</b>（峰 ${(os.heap_peak / 1024).toFixed(0)} · 余 ${(os.heap_free / 1024).toFixed(0)} KB）`;
+
+      const dmaCap = bud.dma !== undefined ? bud.dma : 1048576;
+      const cardBLbl = document.getElementById("bd-card-b-lbl");
+      if (cardBLbl) cardBLbl.textContent = isLinux ? "DMA / 驱动缓冲 (归并 OS 域)" : "Partition B · DMA Uncached (LIVE)";
+      const barBLbl = document.getElementById("bd-bar-b-lbl");
+      if (barBLbl) barBLbl.textContent = isLinux ? "Part B · 独立 DMA 区" : `Part B · DMA ${(dmaCap / 1048576).toFixed(1)} MB`;
+      const barBDesc = document.getElementById("bd-bar-b-desc");
+      if (barBDesc) barBDesc.textContent = isLinux ? "(Linux 已归并至 56M OS 域)" : "(FEMAC + SDIO1)";
+      if (isLinux && dmaCap === 0) {
+        document.getElementById("bd-dma-kb").textContent = "0";
+        document.getElementById("bd-dma-sub").textContent = "Linux DMA 缓冲已计入 56 MB OS 域与 MMZ，无独立 Partition B";
+      } else {
+        document.getElementById("bd-dma-kb").textContent = ((dma.total || 0) / 1024).toFixed(0);
+        document.getElementById("bd-dma-sub").textContent = `FEMAC ${((dma.femac || 0) / 1024).toFixed(0)} KB + SDIO1 ${((dma.sdio1 || 0) / 1024).toFixed(0)} KB / ${(dmaCap / 1024).toFixed(0)} KB`;
+      }
+
+      const mmzCap = bud.mmz || 60817408;
+      const barCLbl = document.getElementById("bd-bar-c-lbl");
+      if (barCLbl) barCLbl.textContent = `Part C · MMZ ${(mmzCap / 1048576).toFixed(1)} MB`;
+      document.getElementById("bd-mmz-mb").textContent = ((mmz.used || 0) / 1048576).toFixed(2);
+      document.getElementById("bd-mmz-sub").innerHTML = `<b>${mmz.count || 0} 块</b> · 峰值 ${((mmz.peak || 0) / 1048576).toFixed(2)} MB · 剩余 ${((mmz.free || 0) / 1048576).toFixed(2)} MB`;
+
+      document.getElementById("bd-venc-fps").textContent = venc.running ? Number(venc.fps || 0).toFixed(1) : "STOP";
+      const subStr = venc.sub_frames ? ` + 子码流 ${venc.sub_kbps || 0} kbps` : "";
+      document.getElementById("bd-venc-sub").innerHTML = venc.running
+        ? `${venc.sensor} ${venc.codec} ${venc.w}×${venc.h} · <b>${venc.kbps} kbps</b>${subStr} · ${venc.frames} 帧 (IDR ${venc.idr})`
+        : "视频编码流水线已停止";
+
+      if (wifi.enabled) {
+        const isUp = Boolean(wifi.link || wifi.connected);
+        document.getElementById("bd-wifi-state").textContent = isUp ? "LINK UP" : "DOWN";
+        if (wifi.rx_pkts !== undefined && wifi.tx_pkts !== undefined) {
+          document.getElementById("bd-wifi-sub").innerHTML = `${escapeHtml(wifi.ssid || "--")} Ch${wifi.ch || 0} · <b>${escapeHtml(wifi.ip || "--")}</b> · RX ${wifi.rx_pkts} / TX ${wifi.tx_pkts} (drop ${wifi.tx_drop || 0})`;
+        } else {
+          document.getElementById("bd-wifi-sub").innerHTML = `WS73 wlan0 · <b>${escapeHtml(wifi.ip || d.host)}</b> · ${isLinux ? "Linux cfg80211/wpa_supplicant" : "connected"}`;
+        }
+      } else {
+        document.getElementById("bd-wifi-state").textContent = "ETH ONLY";
+        document.getElementById("bd-wifi-sub").textContent = "当前固件未启用 ENABLE_WIFI=1";
+      }
+
+      // Partition bars
+      const pAStatic = Math.min(100, ((os.static_total || 0) * 100) / osCap);
+      const pAHeap = Math.min(100 - pAStatic, ((os.heap_used || 0) * 100) / osCap);
+      document.getElementById("bd-bar-a-static").style.width = `${pAStatic.toFixed(1)}%`;
+      document.getElementById("bd-bar-a-heap").style.width = `${pAHeap.toFixed(1)}%`;
+      document.getElementById("bd-bar-a-txt").textContent = `${((os.live || 0) / 1048576).toFixed(2)} / ${(osCap / 1048576).toFixed(1)} MB (${(((os.live || 0) * 100) / osCap).toFixed(1)}%)`;
+
+      if (dmaCap > 0) {
+        const pBFemac = Math.min(100, ((dma.femac || 0) * 100) / dmaCap);
+        const pBSdio = Math.min(100 - pBFemac, ((dma.sdio1 || 0) * 100) / dmaCap);
+        document.getElementById("bd-bar-b-femac").style.width = `${pBFemac.toFixed(1)}%`;
+        document.getElementById("bd-bar-b-sdio").style.width = `${pBSdio.toFixed(1)}%`;
+        document.getElementById("bd-bar-b-txt").textContent = `${((dma.total || 0) / 1024).toFixed(0)} / ${(dmaCap / 1024).toFixed(0)} KB (${(((dma.total || 0) * 100) / dmaCap).toFixed(1)}%)`;
+      } else {
+        document.getElementById("bd-bar-b-femac").style.width = "0%";
+        document.getElementById("bd-bar-b-sdio").style.width = "0%";
+        document.getElementById("bd-bar-b-txt").textContent = "归并 OS 域 (0 KB 独立分区)";
+      }
+
+      const pCMmz = Math.min(100, ((mmz.used || 0) * 100) / mmzCap);
+      document.getElementById("bd-bar-c-mmz").style.width = `${pCMmz.toFixed(1)}%`;
+      document.getElementById("bd-bar-c-txt").textContent = `${((mmz.used || 0) / 1048576).toFixed(2)} / ${(mmzCap / 1048576).toFixed(1)} MB (${pCMmz.toFixed(1)}%)`;
+
+      // Per-Module Table
+      const mods = d.modules || [];
+      const tblMod = document.getElementById("tbl-live-modules");
+      if (tblMod) {
+        const sumTot = mods.reduce((a, m) => a + (m.total || 0), 0);
+        tblMod.innerHTML = mods.map((m) => `
+          <tr>
+            <td><b>${escapeHtml(m.name)}</b></td>
+            <td class="mono-stat">${fmtKB(m.text)}</td>
+            <td class="mono-stat">${fmtKB(m.rodata)}</td>
+            <td class="mono-stat">${fmtKB((m.data || 0) + (m.bss || 0))}</td>
+            <td class="mono-stat">${m.task_stacks ? `${(m.task_stacks / 1024).toFixed(0)} KB (${(m.task_waterline / 1024).toFixed(1)} KB)` : "—"}</td>
+            <td class="mono-stat">${m.dma ? fmtKB(m.dma) : "—"}</td>
+            <td class="mono-stat">${m.mmz ? fmtKB(m.mmz) : "—"}</td>
+            <td class="mono-stat">${m.heap_other ? fmtKB(m.heap_other) : "—"}</td>
+            <td class="mono-stat"><b>${fmtKB(m.total)}</b></td>
+            <td class="mono-stat">${Number(m.pct || 0).toFixed(2)}%</td>
+          </tr>
+        `).join("") + `
+          <tr style="background:rgba(88,196,221,0.10);">
+            <td><b>整机实时 DDR 合计 (Grand Live)</b></td>
+            <td class="mono-stat"><b>${fmtKB(os.text)}</b></td>
+            <td class="mono-stat"><b>${fmtKB(os.rodata)}</b></td>
+            <td class="mono-stat"><b>${fmtKB((os.data || 0) + (os.bss || 0) + (isLinux ? Math.max(0, (os.static_total || 0) - (os.text || 0) - (os.rodata || 0) - (os.data || 0) - (os.bss || 0)) : 0))}</b></td>
+            <td class="mono-stat"><b>${fmtKB(mods.reduce((a, m) => a + (m.task_stacks || 0), 0))}</b></td>
+            <td class="mono-stat"><b>${fmtKB(dma.total)}</b></td>
+            <td class="mono-stat"><b>${fmtKB(mmz.used)}</b></td>
+            <td class="mono-stat"><b>${fmtKB(mods.reduce((a, m) => a + (m.heap_other || 0), 0))}</b></td>
+            <td class="mono-stat"><b>${fmtKB(sumTot)}</b></td>
+            <td class="mono-stat"><b>100.0%</b></td>
+          </tr>`;
+      }
+
+      // Live Module Stacked Bar Chart
+      if (chartLiveModBar) {
+        const rev = [...mods].reverse();
+        chartLiveModBar.setOption({
+          yAxis: { data: rev.map((m) => m.name.split(" (")[0]) },
+          series: [
+            { data: rev.map((m) => +(m.static / 1024).toFixed(1)) },
+            { data: rev.map((m) => +(m.task_stacks / 1024).toFixed(1)) },
+            { data: rev.map((m) => +(m.dma / 1024).toFixed(1)) },
+            { data: rev.map((m) => +(m.mmz / 1024).toFixed(1)) },
+            { data: rev.map((m) => +(m.heap_other / 1024).toFixed(1)) },
+          ],
+        });
+      }
+
+      // Live DDR Trend Chart
+      if (chartLiveDdrTrend && Array.isArray(d.history)) {
+        chartLiveDdrTrend.setOption({
+          xAxis: { data: d.history.map((h) => h.t) },
+          series: [
+            { data: d.history.map((h) => h.grand_live_mb) },
+            { data: d.history.map((h) => h.heap_used_kb) },
+          ],
+        });
+      }
+
+      // MMZ summary chips & blocks table
+      const chips = document.getElementById("bd-mmz-summary-chips");
+      if (chips && Array.isArray(d.mmz_by_mod)) {
+        chips.innerHTML = d.mmz_by_mod.map((g) => `<span class="tag-blue">${escapeHtml(g.name)}: <b>${fmtKB(g.bytes)}</b> (${g.count}块)</span>`).join("");
+      }
+      const tblMmz = document.getElementById("tbl-live-mmz");
+      if (tblMmz && Array.isArray(mmz.blocks)) {
+        const sortedBlks = [...mmz.blocks].sort((a, b) => (b.s || 0) - (a.s || 0));
+        tblMmz.innerHTML = sortedBlks.map((blk) => `
+          <tr>
+            <td><span class="tag-blue">${escapeHtml(blk.mod || "")}</span></td>
+            <td class="mono-stat"><code>${escapeHtml(blk.p || "")}</code></td>
+            <td class="mono-stat"><b>${fmtKB(blk.s || 0)}</b></td>
+            <td>${blk.c ? '<span class="tag-green">CACHED</span>' : '<span class="tag-gold">NC</span>'}</td>
+            <td class="mono-stat">${escapeHtml(blk.n || "")}</td>
+          </tr>
+        `).join("") || '<tr><td colspan="5" style="text-align:center;">0 块</td></tr>';
+      }
+
+      // Live Tasks / Linux Process Working-Set table
+      const tblTasks = document.getElementById("tbl-live-tasks");
+      const modLabel = {
+        kernel: "内核/Shell", network: "网络 lwIP", wifi_drv: "WS73 Wi-Fi 6",
+        media: "MPP 媒体", telemetry: "遥测/调试(可选)",
+        linux_app: "业务进程", linux_umd_srv: "UMD 驱动守护",
+      };
+      if (tblTasks && Array.isArray(b.tasks)) {
+        const grandLiveB = gr.live || 1;
+        tblTasks.innerHTML = b.tasks.map((tk) => {
+          if (isLinux) {
+            const rssB = tk.sz || 0;
+            const pssB = tk.wl || rssB;
+            const sharePct = ((pssB * 100) / grandLiveB).toFixed(2);
+            return `
+              <tr>
+                <td class="mono-stat">${tk.id}</td>
+                <td><code>${escapeHtml(tk.n || "")}</code></td>
+                <td><span class="${tk.mod === "linux_umd_srv" ? "tag-blue" : "tag-gold"}">${modLabel[tk.mod] || tk.mod || "Linux 进程"}</span></td>
+                <td class="mono-stat">${tk.p || 1}</td>
+                <td class="mono-stat"><b>${fmtKB(rssB)}</b></td>
+                <td class="mono-stat">${fmtKB(pssB)}</td>
+                <td><span class="tag-green">${sharePct}%</span></td>
+              </tr>`;
+          }
+          const pct = tk.sz ? Math.round((tk.wl * 100) / tk.sz) : 0;
+          const cls = pct >= 75 ? "tag-red" : (pct >= 50 ? "tag-gold" : "tag-green");
+          return `
+            <tr>
+              <td class="mono-stat">${tk.id}</td>
+              <td><code>${escapeHtml(tk.n || "")}</code></td>
+              <td>${modLabel[tk.mod] || tk.mod || ""}</td>
+              <td class="mono-stat">${tk.p}</td>
+              <td class="mono-stat">${(tk.sz / 1024).toFixed(0)} KB</td>
+              <td class="mono-stat">${tk.wl} B</td>
+              <td><span class="${cls}">${pct}%</span></td>
+            </tr>`;
+        }).join("");
+      }
+    } catch (e) {
+      pill.className = "live-status-pill error";
+      pill.textContent = "ERROR";
+      document.getElementById("bd-meta").textContent = `轮询失败: ${e}`;
+    }
+  }
+
+  const btnBdRefresh = document.getElementById("btn-bd-refresh");
+  if (btnBdRefresh) {
+    btnBdRefresh.addEventListener("click", () => pollBoardStats(true));
+  }
 
   /* ==================== 9. LIVE SILICON LOG INSPECTOR ==================== */
   let currentLogRaw = "";
@@ -1093,12 +1463,511 @@
   if (lb) lb.addEventListener("click", (e) => { if (e.target === lb) closeLightbox(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLightbox(); });
 
+  /* ==================== 11. MULTI-OS COMPARISON & HK 4G 32MB MIGRATION STUDIO ==================== */
+  let MOS_DATA = null;
+  const mosSimState = { mmz: "wrap", net: "4g", sdk: "yellow", telem: "0" };
+  let mosTblCat = "umd_so";
+
+  function renderMultiOsKpis(d) {
+    const grid = document.getElementById("mos-kpi-grid");
+    if (!grid || !d) return;
+    const rec = d.full_stack_reconcile || {};
+    const nb = d.noise_bench || {};
+    const linBench = (nb.linux_idle && nb.linux_idle.bench) || {};
+    const lCtx = nb.liteos_base && nb.liteos_base.ctx_switch_latency ? nb.liteos_base.ctx_switch_latency.p50_us : "--";
+    const rCtx = nb.rtt_r4_hk_dfs && nb.rtt_r4_hk_dfs.ctx_switch_latency ? nb.rtt_r4_hk_dfs.ctx_switch_latency.p50_us : "--";
+    const linFifoCtx = linBench["ctx_switch_sem_pingpong:SCHED_FIFO_70_80"] ? linBench["ctx_switch_sem_pingpong:SCHED_FIFO_70_80"].p50_us : "--";
+    const linOthCtx = linBench["ctx_switch_sem_pingpong:SCHED_OTHER"] ? linBench["ctx_switch_sem_pingpong:SCHED_OTHER"].p50_us : "--";
+    const lIsr = nb.liteos_m3_wifi && nb.liteos_m3_wifi.timer_isr_latency ? nb.liteos_m3_wifi.timer_isr_latency.p50_us : "--";
+    const rIsr = nb.rtt_r4_hk_dfs && nb.rtt_r4_hk_dfs.timer_isr_latency ? nb.rtt_r4_hk_dfs.timer_isr_latency.p50_us : "--";
+    const linTmr = linBench["timer_wakeup_1ms:SCHED_FIFO_80"] ? linBench["timer_wakeup_1ms:SCHED_FIFO_80"].p50_us : "--";
+    const ebAllMb = rec.ebaina_kmd_plus_23so_all_kb ? (rec.ebaina_kmd_plus_23so_all_kb / 1024).toFixed(2) : "--";
+    const lHisiMb = rec.liteos_pure_hisi_static_kb ? (rec.liteos_pure_hisi_static_kb / 1024).toFixed(2) : "--";
+    const linIdleMin = rec.linux_os_base_no_cache_mb || "--";
+    const linIdleMax = rec.linux_wifi_idle_with_cache_mb || rec.linux_os_base_with_cache_mb || "--";
+
+    const cards = [
+      { cls: "kpi-teal", label: "OS 空载底座对比 (measured)", val: `${rec.liteos_base_peak_mb || "--"}`, unit: "MB", sub: `LiteOS-M <b>${rec.liteos_base_peak_mb} MB</b> / RTT <b>${rec.rtt_base_peak_mb} MB</b> vs Linux <b>${linIdleMin}–${linIdleMax} MB</b> (省 &gt;97%)` },
+      { cls: "kpi-gold", label: "黄区 KMD+23 .so 同口径 (measured)", val: `${lHisiMb}`, unit: "MB", sub: `LiteOS 单镜像 <b>${lHisiMb} MB</b> vs 易百纳商业 KMD+23.so <b>${ebAllMb} MB</b> (先省 <b>39%</b>)` },
+      { cls: "kpi-blue", label: "双线程抢占切换 p50 (measured)", val: `${lCtx}`, unit: "µs", sub: `LiteOS <b>${lCtx}µs</b> · RTT R4 <b>${rCtx}µs</b> · Linux FIFO <b>${linFifoCtx}µs</b> / CFS <b>${linOthCtx}µs</b>` },
+      { cls: "kpi-purple", label: "1 ms 定时确定性 p50 (measured)", val: `${lIsr}`, unit: "µs", sub: `LiteOS <b>${lIsr}µs</b> · RTT R4 <b>${rIsr}µs</b> vs Linux 出厂 HZ=100 过冲 <b>${linTmr}µs</b>` },
+      { cls: "kpi-green", label: "RT-Thread R4 实板全栈门禁", val: `${rec.rtt_r4_hk_net_prod_mb || "--"}`, unit: "MB", sub: `7/7 HK + DFS/LittleFS + 4KB MMU W^X PASS · 已扣 Telemetry <b>${((rec.rtt_r4_telemetry_b || 0) / 1024).toFixed(1)} KB</b>` },
+      { cls: "kpi-chalk", label: "HK 400W 4G 目标 DDR 规格", val: "32", unit: "MB", sub: `LiteOS Wrap <b>23.59 MB</b> / 线性 <b>29.75 MB</b> vs Linux <b>45–62 MB</b> (降档 1–2 级 BOM)` },
+    ];
+    grid.innerHTML = cards.map((k) => `
+      <div class="kpi-card ${k.cls}">
+        <div class="kpi-label">${k.label}</div>
+        <div class="kpi-val">${k.val} <span class="kpi-unit">${k.unit}</span></div>
+        <div class="kpi-sub">${k.sub}</div>
+      </div>
+    `).join("");
+  }
+
+  function renderMultiOsDdrSim() {
+    if (!MOS_DATA) return;
+    const bm = MOS_DATA.hk_400w_budget_model;
+    const mBase = bm.mmz_measured_base_mb;
+    const mAss = bm.mmz_assumed_mb;
+    const mmzTotal = +(mBase.isp_400w + mBase.bnr_400w + mBase.vca_hal_shm + mBase.sub_768x432
+      + (mosSimState.mmz === "wrap" ? mAss.main_vb_wrap : mAss.main_vb_linear)
+      + mAss.h265_400w_rcn_stm + mAss.jpeg_rgn + mAss.svp_model).toFixed(2);
+
+    const addWifi = mosSimState.net === "4g_wifi";
+    const addTelem = mosSimState.telem === "1";
+    const losKey = mosSimState.sdk === "yellow" ? "liteos_yellow" : "liteos_blue";
+    const rows = [
+      { name: mosSimState.sdk === "yellow" ? "LiteOS-M\n(黄区裁剪)" : "LiteOS-M\n(蓝区实测)", cfg: bm.non_mmz_mb[losKey] },
+      { name: "RT-Thread R4\n(含 26K Shim)", cfg: bm.non_mmz_mb.rtt_yellow },
+      { name: "Linux 5.10\n(商业 KMD+.so)", cfg: bm.non_mmz_mb.linux_yellow },
+    ];
+
+    const sOs = [], sHisi = [], sHk = [], sApp = [], sMmz = [];
+    const totals = [];
+    rows.forEach((r) => {
+      const c = r.cfg;
+      const osV = +(c.os + (addTelem ? c.telem_delta : 0)).toFixed(2);
+      const hisiV = +c.hisi.toFixed(2);
+      const hkV = +(c.hk_4g + c.dma + (addWifi ? c.wifi_delta : 0)).toFixed(2);
+      const appV = +c.app.toFixed(2);
+      sOs.push(osV); sHisi.push(hisiV); sHk.push(hkV); sApp.push(appV); sMmz.push(mmzTotal);
+      totals.push(+(osV + hisiV + hkV + appV + mmzTotal).toFixed(2));
+    });
+
+    const verdict = document.getElementById("mos-sim-verdict");
+    if (verdict) {
+      const margin32 = (32 - totals[0]).toFixed(2);
+      const saveVsLin = (totals[2] - totals[0]).toFixed(2);
+      const pass32 = totals[0] <= 32.0;
+      verdict.innerHTML =
+        `<b>仿真结论 (${mosSimState.mmz === "wrap" ? "VPSS-VENC Wrap" : "线性 2×400W VB"} · ${addWifi ? "4G+WS73 Wi-Fi 6" : "纯 4G"} · ${mosSimState.sdk === "yellow" ? "黄区源码裁剪" : "当前蓝区 .a"})：</b>` +
+        ` LiteOS-M 峰值 <b>${totals[0].toFixed(2)} MB</b>（${pass32 ? `<span style="color:${C.teal};">32 MB DDR PASS · 余量 ${margin32} MB</span>` : `<span style="color:${C.red};">超 32 MB，需开 Wrap</span>`}） · RT-Thread <b>${totals[1].toFixed(2)} MB</b> · Linux <b>${totals[2].toFixed(2)} MB</b>（<span style="color:${C.gold};">LiteOS-M 整机净省 ${saveVsLin} MB</span>）`;
+    }
+
+    if (!charts.mosDdr) charts.mosDdr = echarts.init(document.getElementById("chart-mos-ddr-sim"));
+    charts.mosDdr.setOption({
+      backgroundColor: "transparent",
+      tooltip: {
+        trigger: "axis",
+        axisPointer: { type: "shadow" },
+        formatter: (ps) => {
+          const sum = ps.reduce((a, p) => a + (Number(p.value) || 0), 0);
+          return `<b>${ps[0].axisValue.replace(/\n/g, " ")}</b><br/>` +
+            ps.map((p) => `${p.marker} ${p.seriesName}: <b>${p.value} MB</b>`).join("<br/>") +
+            `<br/><b>整机峰值: ${sum.toFixed(2)} MB</b>`;
+        },
+      },
+      legend: { data: ["OS 底座", "海思驱动+UMD", "HK外设+4G/WiFi+DMA", "业务App", "MMZ 媒体池"], textStyle: { color: C.muted, fontSize: 10.5 }, top: 0 },
+      grid: { left: 46, right: 20, top: 44, bottom: 38 },
+      xAxis: { type: "category", data: rows.map((r) => r.name), axisLabel: { color: C.chalk, fontSize: 11 } },
+      yAxis: { type: "value", max: 66, name: "MB", nameTextStyle: { color: C.muted }, axisLabel: { color: C.muted }, splitLine: { lineStyle: { color: "rgba(88,196,221,0.1)" } } },
+      series: [
+        { name: "OS 底座", type: "bar", stack: "s", barWidth: 46, itemStyle: { color: C.red }, data: sOs },
+        { name: "海思驱动+UMD", type: "bar", stack: "s", itemStyle: { color: C.blue }, data: sHisi },
+        { name: "HK外设+4G/WiFi+DMA", type: "bar", stack: "s", itemStyle: { color: C.gold }, data: sHk },
+        { name: "业务App", type: "bar", stack: "s", itemStyle: { color: C.purple }, data: sApp },
+        {
+          name: "MMZ 媒体池", type: "bar", stack: "s", itemStyle: { color: C.teal }, data: sMmz,
+          label: { show: true, position: "top", color: C.chalk, fontSize: 11, formatter: (p) => `${totals[p.dataIndex]} MB` },
+          markLine: {
+            symbol: "none",
+            data: [
+              { yAxis: 32, lineStyle: { color: C.green, type: "dashed", width: 2 }, label: { formatter: "32 MB SIP DDR 目标线", color: C.green, position: "insideEndTop" } },
+              { yAxis: 64, lineStyle: { color: C.red, type: "dashed", width: 1.6 }, label: { formatter: "64 MB DDR 上限", color: C.red, position: "insideEndTop" } },
+            ],
+          },
+        },
+      ],
+    }, true);
+  }
+
+  function renderMultiOsStaticCharts(d) {
+    // 1. Commercial KMD (.ko) + 23 UMD .so vs LiteOS-M full stack (KB, 100% measured)
+    const eb = (d.ebaina_commercial_kmd && d.ebaina_commercial_kmd.totals) || {};
+    const rec = d.full_stack_reconcile || {};
+    const elStack = document.getElementById("chart-mos-driver-stack");
+    if (elStack) {
+      charts.mosDrvStack = echarts.init(elStack);
+      charts.mosDrvStack.setOption({
+        backgroundColor: "transparent",
+        tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, valueFormatter: (v) => `${v} KB` },
+        legend: { data: ["内核态 KMD (.ko 4K对齐)", "用户态 23 .so (4K对齐)", "RTOS 单镜像合一 (KMD+UMD)"], textStyle: { color: C.muted, fontSize: 10.5 }, top: 0 },
+        grid: { left: 56, right: 20, top: 44, bottom: 38 },
+        xAxis: {
+          type: "category",
+          data: ["易百纳黄区商业\n(KMD+23 .so)", "HK 现网裁剪\n(lsmod+23 .so)", "LiteOS-M\n(蓝区实测)", "LiteOS-M\n(黄区目标 assumed)"],
+          axisLabel: { color: C.chalk, fontSize: 10.5 },
+        },
+        yAxis: { type: "value", name: "KB", nameTextStyle: { color: C.muted }, axisLabel: { color: C.muted }, splitLine: { lineStyle: { color: "rgba(88,196,221,0.1)" } } },
+        series: [
+          { name: "内核态 KMD (.ko 4K对齐)", type: "bar", stack: "d", barWidth: 38, itemStyle: { color: C.blue }, data: [eb.kmd_all_32_4k_kb || 2408, 1736, 0, 0] },
+          { name: "用户态 23 .so (4K对齐)", type: "bar", stack: "d", itemStyle: { color: C.gold }, data: [eb.umd_23_so_4k_kb || 2524, eb.umd_23_so_4k_kb || 2524, 0, 0] },
+          {
+            name: "RTOS 单镜像合一 (KMD+UMD)", type: "bar", stack: "d", itemStyle: { color: C.teal },
+            data: [0, 0, rec.liteos_pure_hisi_static_kb || 2990.6, 2250],
+            label: { show: true, position: "top", color: C.teal, fontSize: 10.5, formatter: (p) => (p.value > 0 ? `${p.value} KB` : "") },
+          },
+        ],
+      });
+    }
+
+    // 2. Same-Silicon Real-Time Latency (Log scale us)
+    const nb = d.noise_bench || {};
+    const linB = (nb.linux_idle && nb.linux_idle.bench) || {};
+    const elSched = document.getElementById("chart-mos-sched-latency");
+    if (elSched) {
+      charts.mosSched = echarts.init(elSched);
+      charts.mosSched.setOption({
+        backgroundColor: "transparent",
+        tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, valueFormatter: (v) => `${v} µs` },
+        legend: { data: ["Timer 1ms p50", "双线程切换 p50", "双线程切换 p99"], textStyle: { color: C.muted, fontSize: 10.5 }, top: 0 },
+        grid: { left: 56, right: 20, top: 40, bottom: 42 },
+        xAxis: {
+          type: "category",
+          data: ["LiteOS-M\n(Base)", "LiteOS-M\n(M3+WiFi)", "RT-Thread R4\n(Base+DFS)", "RT-Thread R4\n(HK+DFS+WiFi)", "Linux 5.10\n(SCHED_FIFO)", "Linux 5.10\n(SCHED_OTHER)"],
+          axisLabel: { color: C.chalk, fontSize: 10 },
+        },
+        yAxis: {
+          type: "log",
+          min: 0.1,
+          max: 15000,
+          name: "µs (log)",
+          nameTextStyle: { color: C.muted },
+          axisLabel: { color: C.muted },
+          splitLine: { lineStyle: { color: "rgba(88,196,221,0.1)" } },
+        },
+        series: [
+          {
+            name: "Timer 1ms p50", type: "bar", itemStyle: { color: C.teal },
+            data: [
+              nb.liteos_base?.timer_isr_latency?.p50_us || 0.208,
+              nb.liteos_m3_wifi?.timer_isr_latency?.p50_us || 0.25,
+              nb.rtt_dfs?.timer_isr_latency?.p50_us || 0.292,
+              nb.rtt_r4_hk_dfs?.timer_isr_latency?.p50_us || 0.292,
+              linB["timer_wakeup_1ms:SCHED_FIFO_80"]?.p50_us || 8998.8,
+              linB["timer_wakeup_1ms:SCHED_OTHER"]?.p50_us || 8998.9,
+            ],
+          },
+          {
+            name: "双线程切换 p50", type: "bar", itemStyle: { color: C.blue },
+            data: [
+              nb.liteos_base?.ctx_switch_latency?.p50_us || 1.333,
+              nb.liteos_m3_wifi?.ctx_switch_latency?.p50_us || 1.333,
+              nb.rtt_dfs?.ctx_switch_latency?.p50_us || 1.458,
+              nb.rtt_r4_hk_dfs?.ctx_switch_latency?.p50_us || 1.458,
+              linB["ctx_switch_sem_pingpong:SCHED_FIFO_70_80"]?.p50_us || 6.459,
+              linB["ctx_switch_sem_pingpong:SCHED_OTHER"]?.p50_us || 10.834,
+            ],
+          },
+          {
+            name: "双线程切换 p99", type: "bar", itemStyle: { color: C.gold },
+            data: [
+              nb.liteos_base?.ctx_switch_latency?.p99_us || 1.333,
+              nb.liteos_m3_wifi?.ctx_switch_latency?.p99_us || 1.583,
+              nb.rtt_dfs?.ctx_switch_latency?.p99_us || 1.5,
+              nb.rtt_r4_hk_dfs?.ctx_switch_latency?.p99_us || 1.583,
+              linB["ctx_switch_sem_pingpong:SCHED_FIFO_70_80"]?.p99_us || 6.917,
+              linB["ctx_switch_sem_pingpong:SCHED_OTHER"]?.p99_us || 12.334,
+            ],
+          },
+        ],
+      });
+    }
+
+    // 3. Tail Latency Fix (R3 1205us -> R4 57-127us) & Idle Tick CPU%
+    const elTail = document.getElementById("chart-mos-tail-noise");
+    if (elTail) {
+      charts.mosTail = echarts.init(elTail);
+      charts.mosTail.setOption({
+        backgroundColor: "transparent",
+        tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
+        legend: { data: ["切换 Max 尾延迟 (µs)", "空载 Tick CPU 占用 (%)"], textStyle: { color: C.muted, fontSize: 10.5 }, top: 0 },
+        grid: { left: 52, right: 48, top: 40, bottom: 42 },
+        xAxis: {
+          type: "category",
+          data: ["LiteOS Base", "LiteOS M3\n(待亲和性治理)", "RTT Base+DFS", "RTT R3\n(治理前)", "RTT R3\n(绑核治理后)", "RTT R4\n(满载 HK+DFS)"],
+          axisLabel: { color: C.chalk, fontSize: 10 },
+        },
+        yAxis: [
+          { type: "value", name: "Max µs", nameTextStyle: { color: C.muted }, axisLabel: { color: C.muted }, splitLine: { lineStyle: { color: "rgba(88,196,221,0.1)" } } },
+          { type: "value", name: "CPU %", max: 0.8, nameTextStyle: { color: C.muted }, axisLabel: { color: C.muted, formatter: "{value}%" }, splitLine: { show: false } },
+        ],
+        series: [
+          {
+            name: "切换 Max 尾延迟 (µs)", type: "bar", barWidth: 26,
+            data: [
+              { value: nb.liteos_base?.ctx_switch_latency?.max_us || 4.25, itemStyle: { color: C.teal } },
+              { value: nb.liteos_m3_wifi?.ctx_switch_latency?.max_us || 922.2, itemStyle: { color: C.gold } },
+              { value: nb.rtt_dfs?.ctx_switch_latency?.max_us || 3.21, itemStyle: { color: C.teal } },
+              { value: nb.rtt_r3_pre_fix?.ctx_switch_latency?.max_us || 1205.6, itemStyle: { color: C.red } },
+              { value: nb.rtt_r3_timer_fix?.ctx_switch_latency?.max_us || 57.2, itemStyle: { color: C.green } },
+              { value: nb.rtt_r4_hk_dfs?.ctx_switch_latency?.max_us || 127.4, itemStyle: { color: C.green } },
+            ],
+            label: { show: true, position: "top", color: C.chalk, fontSize: 10, formatter: "{c}" },
+          },
+          {
+            name: "空载 Tick CPU 占用 (%)", type: "line", yAxisIndex: 1, smooth: true,
+            itemStyle: { color: C.blue }, lineStyle: { width: 2.2, color: C.blue },
+            data: [
+              nb.liteos_base?.idle_tick_overhead?.cpu_overhead_pct || 0.318,
+              nb.liteos_m3_wifi?.idle_tick_overhead?.cpu_overhead_pct || 0.383,
+              nb.rtt_dfs?.idle_tick_overhead?.cpu_overhead_pct || 0.192,
+              nb.rtt_r3_pre_fix?.idle_tick_overhead?.cpu_overhead_pct || 0.26,
+              nb.rtt_r3_timer_fix?.idle_tick_overhead?.cpu_overhead_pct || 0.598,
+              nb.rtt_r4_hk_dfs?.idle_tick_overhead?.cpu_overhead_pct || 0.374,
+            ],
+          },
+        ],
+      });
+    }
+  }
+
+  function renderMultiOsDetailTable(cat) {
+    if (!MOS_DATA) return;
+    mosTblCat = cat;
+    document.querySelectorAll(".mos-tbl-btn").forEach((b) => b.classList.toggle("btn-accent", b.dataset.cat === cat));
+    const thead = document.getElementById("mos-detail-thead");
+    const tbody = document.getElementById("mos-detail-tbody");
+    if (!thead || !tbody) return;
+    const eb = MOS_DATA.ebaina_commercial_kmd || {};
+
+    if (cat === "umd_so") {
+      const grpName = { mpi_3a: "MPI + ISP/3A 算法", audio: "Audio + G.711/AAC", sec_svp: "Cipher/SVP/OSAL/Sensor" };
+      const rows = eb.umd_so_rows || [];
+      thead.innerHTML = "<tr><th>用户态 .so 名称</th><th>分组</th><th>磁盘体积</th><th>ELF PT_LOAD (含 .bss)</th><th>Linux 4KB 页实占</th><th>私有 .data+.bss</th><th>口径</th></tr>";
+      tbody.innerHTML = rows.map((r) => `
+        <tr>
+          <td><code>${escapeHtml(r.name)}</code></td>
+          <td><span class="tag-blue">${grpName[r.group] || r.group}</span></td>
+          <td class="mono-stat">${(r.file_b / 1024).toFixed(1)} KB</td>
+          <td class="mono-stat">${(r.pt_memsz_b / 1024).toFixed(1)} KB</td>
+          <td class="mono-stat"><b>${(r.pt_4k_b / 1024).toFixed(1)} KB</b></td>
+          <td class="mono-stat">${(r.rw_b / 1024).toFixed(1)} KB</td>
+          <td><span class="tag-green">measured</span></td>
+        </tr>
+      `).join("") + `
+        <tr style="background:rgba(240,172,95,0.12);">
+          <td colspan="2"><b>合计：23 个 HK 必需黄区用户态 .so（lsmod 完全隐藏！）</b></td>
+          <td class="mono-stat"><b>${eb.totals?.umd_23_so_file_kb} KB</b></td>
+          <td class="mono-stat"><b>${eb.totals?.umd_23_so_memsz_kb} KB</b></td>
+          <td class="mono-stat"><b>${eb.totals?.umd_23_so_4k_kb} KB (${(eb.totals?.umd_23_so_4k_kb / 1024).toFixed(2)} MB)</b></td>
+          <td class="mono-stat"><b>${eb.totals?.umd_23_so_private_rw_kb} KB / 进程</b></td>
+          <td><span class="tag-green">measured</span></td>
+        </tr>`;
+    } else if (cat === "kmd") {
+      const rows = eb.kmd_rows || [];
+      const hkMap = Object.fromEntries((MOS_DATA.hk_field_lsmod?.hisi_28 || []).map((x) => [x.name + ".ko", x.kb]));
+      thead.innerHTML = "<tr><th>黄区商业 KMD (.ko)</th><th>文件大小</th><th>ELF alloc 净占</th><th>易百纳 4K 页实占</th><th>HK 现网 lsmod</th><th>.text / .ro / .rw</th><th>口径</th></tr>";
+      tbody.innerHTML = rows.map((r) => `
+        <tr>
+          <td><code>${escapeHtml(r.name)}</code></td>
+          <td class="mono-stat">${(r.file_b / 1024).toFixed(1)} KB</td>
+          <td class="mono-stat">${(r.alloc_b / 1024).toFixed(1)} KB</td>
+          <td class="mono-stat"><b>${(r.lsmod_4k_b / 1024).toFixed(1)} KB</b></td>
+          <td class="mono-stat">${hkMap[r.name] !== undefined ? hkMap[r.name] + " KB" : "可选/合并"}</td>
+          <td class="mono-stat">${(r.text_b / 1024).toFixed(1)} / ${(r.ro_b / 1024).toFixed(1)} / ${(r.rw_b / 1024).toFixed(1)} KB</td>
+          <td><span class="tag-green">measured</span></td>
+        </tr>
+      `).join("") + `
+        <tr style="background:rgba(88,196,221,0.12);">
+          <td colspan="3"><b>合计：28 核心 KMD + ot_cipher/km/aenc/adec (32 ko)</b></td>
+          <td class="mono-stat"><b>${eb.totals?.kmd_all_32_4k_kb} KB (${(eb.totals?.kmd_all_32_4k_kb / 1024).toFixed(2)} MB)</b></td>
+          <td class="mono-stat"><b>1612.0 KB (HK 裁剪)</b></td>
+          <td colspan="2">与 23 .so 相加 = <b>${eb.totals?.combined_all_4k_kb} KB (${(eb.totals?.combined_all_4k_kb / 1024).toFixed(2)} MB)</b></td>
+        </tr>`;
+    } else {
+      const rows = MOS_DATA.hk_field_lsmod?.cust_10 || [];
+      thead.innerHTML = "<tr><th>HK 现网自研 .ko</th><th>Linux lsmod (measured)</th><th>功能定位</th><th>LiteOS-M 目标迁移处置与预估开销</th></tr>";
+      tbody.innerHTML = rows.map((r) => `
+        <tr>
+          <td><code>${escapeHtml(r.name)}</code></td>
+          <td class="mono-stat"><b>${r.kb.toFixed(1)} KB</b></td>
+          <td>${escapeHtml(r.role)}</td>
+          <td>${escapeHtml(r.liteos_plan)}</td>
+        </tr>
+      `).join("") + `
+        <tr style="background:rgba(92,208,179,0.12);">
+          <td><b>合计：10 个 HK 自研 .ko</b></td>
+          <td class="mono-stat"><b>${MOS_DATA.hk_field_lsmod?.cust_10_total_kb} KB</b></td>
+          <td colspan="2"><b>4 个模块原生替代/裁剪，纯 4G 业务自研模块扁平化后预计仅 ~73–100 KB 静态 (assumed)</b></td>
+        </tr>`;
+    }
+  }
+
+  function renderMultiOsFourPlatformBench(d) {
+    const b = d && d.hk_4os_benchmark;
+    if (!b || !Array.isArray(b.platforms)) return;
+    const ps = b.platforms;
+    const shortNames = ps.map((p) => {
+      if (p.id === "liteos_m") return "LiteOS-M\n(原生28/28)";
+      if (p.id === "rtthread_r4") return "RT-Thread R4\n(28/28+DFS+W^X)";
+      if (p.id === "linux_kmd") return "Linux 商业KMD\n(35 ko+单进程)";
+      return "Linux 蓝区UMD\n(23 ko+sdk_server)";
+    });
+
+    const elDdr = document.getElementById("chart-mos-4os-ddr");
+    if (elDdr) {
+      charts.mos4OsDdr = echarts.init(elDdr);
+      const kernelOrOs = ps.map((p) => +(p.ddr_mb.non_mmz_phys_mb - (p.ddr_mb.user_proc_pss_mb || 0)).toFixed(2));
+      const userPss = ps.map((p) => +(p.ddr_mb.user_proc_pss_mb || 0).toFixed(2));
+      const mmzBase = ps.map((p) => +Math.min(p.ddr_mb.mmz_peak_mb, 22.01).toFixed(2));
+      const mmzExtra = ps.map((p) => +Math.max(0, p.ddr_mb.mmz_peak_mb - 22.01).toFixed(2));
+      const totals = ps.map((p) => p.ddr_mb.grand_raw_mb);
+      charts.mos4OsDdr.setOption({
+        backgroundColor: "transparent",
+        tooltip: {
+          trigger: "axis",
+          axisPointer: { type: "shadow" },
+          formatter: (items) => {
+            const idx = items[0].dataIndex;
+            const p = ps[idx];
+            return `<b>${p.name}</b><br/>` +
+              items.map((it) => `${it.marker} ${it.seriesName}: <b>${it.value} MB</b>`).join("<br/>") +
+              `<br/><b>整机实测总 DDR: ${p.ddr_mb.grand_raw_mb.toFixed(2)} MB</b>` +
+              `<br/>同参 MMZ (22.01 MB) 归一化: <b>${p.ddr_mb.grand_norm_mmz_mb.toFixed(2)} MB</b>`;
+          },
+        },
+        legend: {
+          data: ["OS/内核/驱动非MMZ", "用户态进程+.so (PSS)", "MMZ 基准 (22.01MB)", "MMZ 配置差额 (3D-BNR/IVE)"],
+          textStyle: { color: C.muted, fontSize: 10 }, top: 0,
+        },
+        grid: { left: 46, right: 20, top: 46, bottom: 42 },
+        xAxis: { type: "category", data: shortNames, axisLabel: { color: C.chalk, fontSize: 10.5 } },
+        yAxis: { type: "value", max: 68, name: "MB", nameTextStyle: { color: C.muted }, axisLabel: { color: C.muted }, splitLine: { lineStyle: { color: "rgba(88,196,221,0.1)" } } },
+        series: [
+          { name: "OS/内核/驱动非MMZ", type: "bar", stack: "m", barWidth: 42, itemStyle: { color: C.red }, data: kernelOrOs },
+          { name: "用户态进程+.so (PSS)", type: "bar", stack: "m", itemStyle: { color: C.gold }, data: userPss },
+          { name: "MMZ 基准 (22.01MB)", type: "bar", stack: "m", itemStyle: { color: C.teal }, data: mmzBase },
+          {
+            name: "MMZ 配置差额 (3D-BNR/IVE)", type: "bar", stack: "m", itemStyle: { color: C.purple }, data: mmzExtra,
+            label: { show: true, position: "top", color: C.chalk, fontSize: 11, formatter: (p) => `${totals[p.dataIndex].toFixed(2)} MB` },
+            markLine: {
+              symbol: "none",
+              data: [
+                { yAxis: 32, lineStyle: { color: C.green, type: "dashed", width: 2 }, label: { formatter: "32 MB SIP DDR", color: C.green, position: "insideEndTop" } },
+                { yAxis: 64, lineStyle: { color: C.red, type: "dashed", width: 1.5 }, label: { formatter: "64 MB 上限", color: C.red, position: "insideEndTop" } },
+              ],
+            },
+          },
+        ],
+      });
+    }
+
+    const elNoise = document.getElementById("chart-mos-4os-noise");
+    if (elNoise) {
+      charts.mos4OsNoise = echarts.init(elNoise);
+      const labels = ["LiteOS-M\n(M3+WiFi)", "RT-Thread R4\n(HK+DFS+WiFi)", "Linux KMD\n(SCHED_FIFO)", "Linux KMD\n(SCHED_OTHER)", "Linux UMD\n(SCHED_FIFO)", "Linux UMD\n(SCHED_OTHER)"];
+      const [los, rtt, kmd, umd] = ps;
+      charts.mos4OsNoise.setOption({
+        backgroundColor: "transparent",
+        tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, valueFormatter: (v) => `${v} µs` },
+        legend: { data: ["满载切换 p50", "满载切换 p99", "满载切换 max 极值"], textStyle: { color: C.muted, fontSize: 10.5 }, top: 0 },
+        grid: { left: 56, right: 20, top: 40, bottom: 42 },
+        xAxis: { type: "category", data: labels, axisLabel: { color: C.chalk, fontSize: 10 } },
+        yAxis: { type: "log", min: 0.5, max: 10000, name: "µs (log)", nameTextStyle: { color: C.muted }, axisLabel: { color: C.muted }, splitLine: { lineStyle: { color: "rgba(88,196,221,0.1)" } } },
+        series: [
+          {
+            name: "满载切换 p50", type: "bar", itemStyle: { color: C.teal },
+            data: [los.sched_noise_us.ctx_p50_us, rtt.sched_noise_us.ctx_p50_us, kmd.sched_noise_us.ctx_fifo_p50_us, kmd.sched_noise_us.ctx_p50_us, umd.sched_noise_us.ctx_fifo_p50_us, umd.sched_noise_us.ctx_p50_us],
+          },
+          {
+            name: "满载切换 p99", type: "bar", itemStyle: { color: C.blue },
+            data: [los.sched_noise_us.ctx_p99_us, rtt.sched_noise_us.ctx_p99_us, kmd.sched_noise_us.ctx_fifo_p99_us, kmd.sched_noise_us.ctx_p99_us, umd.sched_noise_us.ctx_fifo_p99_us, umd.sched_noise_us.ctx_p99_us],
+          },
+          {
+            name: "满载切换 max 极值", type: "bar", itemStyle: { color: C.red },
+            data: [los.sched_noise_us.ctx_max_us, rtt.sched_noise_us.ctx_max_us, kmd.sched_noise_us.ctx_fifo_max_us, kmd.sched_noise_us.ctx_max_us, umd.sched_noise_us.ctx_fifo_max_us, umd.sched_noise_us.ctx_max_us],
+          },
+        ],
+      });
+    }
+
+    const tbody = document.getElementById("tbl-mos-4os-bench");
+    if (tbody) {
+      tbody.innerHTML = ps.map((p) => {
+        const sn = p.sched_noise_us || {};
+        const isLin = p.id.startsWith("linux");
+        const ctxStr = isLin
+          ? `${sn.ctx_fifo_p50_us} / ${sn.ctx_fifo_p99_us} / <b>${sn.ctx_fifo_max_us} µs</b> (FIFO)<br/><span style="color:${C.muted};font-size:11px;">CFS max ${sn.ctx_max_us} µs</span>`
+          : `<b>${sn.ctx_p50_us} / ${sn.ctx_p99_us} / ${sn.ctx_max_us} µs</b>`;
+        const tmrStr = `${sn.timer_1ms_p50_us} / ${sn.timer_1ms_max_us} µs`;
+        const pssStr = p.id === "linux_umd"
+          ? `<b>${p.ddr_mb.user_proc_pss_mb.toFixed(2)} MB</b><br/><span style="color:${C.muted};font-size:11px;">sdk_server ${p.ddr_mb.sdk_server_pss_mb.toFixed(2)} + app ${p.ddr_mb.client_pss_mb.toFixed(2)}</span>`
+          : (p.id === "linux_kmd" ? `${p.ddr_mb.user_proc_pss_mb.toFixed(2)} MB (单进程)` : "单镜像合一");
+        return `
+          <tr>
+            <td><b>${escapeHtml(p.name)}</b><br/><span style="color:${C.muted};font-size:11px;">${escapeHtml(p.arch_mode)}</span></td>
+            <td class="mono-stat"><b>${p.ddr_mb.non_mmz_phys_mb.toFixed(2)} MB</b></td>
+            <td class="mono-stat">${pssStr}</td>
+            <td class="mono-stat">${p.ddr_mb.mmz_peak_mb.toFixed(2)} MB</td>
+            <td class="mono-stat"><b>${p.ddr_mb.grand_raw_mb.toFixed(2)} MB</b></td>
+            <td class="mono-stat"><span class="${p.ddr_mb.grand_norm_mmz_mb <= 32 ? "tag-green" : "tag-red"}">${p.ddr_mb.grand_norm_mmz_mb.toFixed(2)} MB</span></td>
+            <td class="mono-stat">${ctxStr}</td>
+            <td class="mono-stat">${tmrStr}</td>
+            <td class="mono-stat">${sn.bg_ctxt_per_s ? `<b>${sn.bg_ctxt_per_s}/s</b>` : "—"}</td>
+          </tr>`;
+      }).join("") + `
+        <tr style="background:rgba(240,172,95,0.08);">
+          <td colspan="9" style="font-size:12px;color:${C.muted};"><b>边界声明：</b>以上四平台均在同块 Hi3516CV610 开发板 100% 实板 <code>measured</code>；HK 现网 10 个自研客户 <code>.ko</code>（静态 lsmod 620 KB）、4G 拨号与私有云端业务因无源码标注 <code>未统计</code>（无线链路以板载 WS73 Wi-Fi 6 等价替代）。</td>
+        </tr>`;
+    }
+  }
+
+  async function initMultiOs() {
+    const statusEl = document.getElementById("mos-data-status");
+    try {
+      const url = IS_STATIC ? "./data/multi_os.json" : "/api/evidence/multi_os";
+      const resp = await fetch(url);
+      MOS_DATA = await resp.json();
+      if (statusEl) {
+        statusEl.textContent = "EVIDENCE LOADED · 22 LOGS + 4-OS HK BENCHMARK";
+      }
+      renderMultiOsKpis(MOS_DATA);
+      renderMultiOsFourPlatformBench(MOS_DATA);
+      renderMultiOsDdrSim();
+      renderMultiOsStaticCharts(MOS_DATA);
+      renderMultiOsDetailTable("umd_so");
+
+      const gatesBody = document.getElementById("mos-gates-tbody");
+      if (gatesBody && Array.isArray(MOS_DATA.gates_matrix)) {
+        gatesBody.innerHTML = MOS_DATA.gates_matrix.map((g) => `
+          <tr>
+            <td><b>${escapeHtml(g.gate)}</b></td>
+            <td>${escapeHtml(g.liteos)}</td>
+            <td>${escapeHtml(g.rtthread)}</td>
+            <td>${escapeHtml(g.linux)}</td>
+          </tr>
+        `).join("");
+      }
+    } catch (e) {
+      if (statusEl) {
+        statusEl.className = "tag-red";
+        statusEl.textContent = `加载 multi_os.json 失败: ${e}`;
+      }
+    }
+  }
+
+  document.querySelectorAll(".mos-sim-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const k = btn.dataset.key;
+      mosSimState[k] = btn.dataset.val;
+      document.querySelectorAll(`.mos-sim-btn[data-key="${k}"]`).forEach((b) => {
+        b.classList.toggle("btn-accent", b.dataset.val === mosSimState[k]);
+      });
+      renderMultiOsDdrSim();
+    });
+  });
+  document.querySelectorAll(".mos-tbl-btn").forEach((btn) => {
+    btn.addEventListener("click", () => renderMultiOsDetailTable(btn.dataset.cat));
+  });
+
   /* ==================== BOOT ALL VIEWS ==================== */
   renderMmuMap("partC");
   initCharts();
+  initMultiOs();
   initCs5186Charts();
   setIsoView("both");
   initLiveChart();
+  initBoardDashboardCharts();
   syncStreamAddrBar(liveUrlInput.value);
   if (IS_STATIC) {
     renderStaticLiveFallback();
@@ -1113,6 +1982,8 @@
   } else {
     startLiveStream();
     setInterval(pollLiveStatus, 600);
+    pollBoardStats(true);
+    setInterval(() => pollBoardStats(false), 2000);
   }
   renderTimelineAndPitfalls("全部");
   renderDipSimulator();

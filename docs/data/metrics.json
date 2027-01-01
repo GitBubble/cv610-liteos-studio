@@ -1,0 +1,525 @@
+{
+  "project": "cv610-liteos-evolve",
+  "generator": "studio/build_data.py",
+  "rule": "All values parsed from real logs; label is 'measured'. Do not hand-edit.",
+  "sources": [
+    "logs/linux_cv610_full_baseline.log",
+    "logs/linux_cv610_kmd_commercial_baseline.log",
+    "logs/linux_cv610_kmd_hk_flow_bench.log",
+    "logs/linux_cv610_umd_hk_flow_bench.log",
+    "logs/liteos_m2b_base_noise_bench.log",
+    "logs/liteos_m3_wifi_noise_bench.log",
+    "logs/m2b_net_bench.log",
+    "logs/m3_board_boot_v4.log",
+    "logs/m3_cs5186_3dnr_full_bench.log",
+    "logs/m3_cs5186_4k15_bench.log",
+    "logs/m3_cs5186_4k_bright_motion.log",
+    "logs/m3_cs5186_4k_fast_motion.log",
+    "logs/m3_cs5186_h265_verify.log",
+    "logs/m3_h265_verify_v4.log",
+    "logs/m3_v4_build.log",
+    "logs/m4a_sdio1_boot.log",
+    "logs/m4b_plat_boot.log",
+    "logs/m4cd_hk_gates_pass.log",
+    "logs/m4cd_wifi_bench.log",
+    "logs/m4cd_wifi_final.log",
+    "logs/rtthread_r2_wifi_net_bench.log",
+    "logs/rtthread_r4_hk_dfs_boot.log"
+  ],
+  "metrics": [
+    {
+      "name": "M3 OS04D10 H.265 运行态总内存峰值",
+      "value": 18.76,
+      "unit": "MB",
+      "label": "measured",
+      "source": "logs/m3_h265_verify_v4.log",
+      "line": 131,
+      "os": "liteos_m",
+      "target": "<= 27.00 MB",
+      "note": "19681168 B, PASS"
+    },
+    {
+      "name": "内存峰值 (m3_cs5186_h265_verify.log)",
+      "value": 24.67,
+      "unit": "MB",
+      "label": "measured",
+      "source": "logs/m3_cs5186_h265_verify.log",
+      "line": 68,
+      "os": "liteos_m",
+      "target": "<= 27.00 MB",
+      "note": "25875172 B, PASS"
+    },
+    {
+      "name": "内存峰值 (m3_cs5186_3dnr_full_bench.log)",
+      "value": 38.32,
+      "unit": "MB",
+      "label": "measured",
+      "source": "logs/m3_cs5186_3dnr_full_bench.log",
+      "line": 790,
+      "os": "liteos_m",
+      "target": "<= 64.00 MB",
+      "note": "40186060 B, PASS"
+    },
+    {
+      "name": "内存峰值 (m3_cs5186_4k15_bench.log)",
+      "value": 55.35,
+      "unit": "MB",
+      "label": "measured",
+      "source": "logs/m3_cs5186_4k15_bench.log",
+      "line": 638,
+      "os": "liteos_m",
+      "target": "<= 96.00 MB",
+      "note": "58044596 B, PASS"
+    },
+    {
+      "name": "内存峰值 (m4a_sdio1_boot.log)",
+      "value": 23.13,
+      "unit": "MB",
+      "label": "measured",
+      "source": "logs/m4a_sdio1_boot.log",
+      "line": 190,
+      "os": "liteos_m",
+      "target": "<= 64.00 MB",
+      "note": "24256800 B, PASS"
+    },
+    {
+      "name": "内存峰值 (m4b_plat_boot.log)",
+      "value": 23.66,
+      "unit": "MB",
+      "label": "measured",
+      "source": "logs/m4b_plat_boot.log",
+      "line": 293,
+      "os": "liteos_m",
+      "target": "<= 64.00 MB",
+      "note": "24819640 B, PASS"
+    },
+    {
+      "name": "内存峰值 (m4cd_wifi_final.log)",
+      "value": 24.02,
+      "unit": "MB",
+      "label": "measured",
+      "source": "logs/m4cd_wifi_final.log",
+      "line": 421,
+      "os": "liteos_m",
+      "target": "<= 27.00 MB",
+      "note": "25196672 B, PASS"
+    },
+    {
+      "name": "内存峰值 (m4cd_hk_gates_pass.log)",
+      "value": 27.67,
+      "unit": "MB",
+      "label": "measured",
+      "source": "logs/m4cd_hk_gates_pass.log",
+      "line": 528,
+      "os": "liteos_m",
+      "target": "<= 30.00 MB",
+      "note": "29015704 B, PASS"
+    },
+    {
+      "name": "M4 WS73 Wi-Fi 6 静态 DDR 增量 (含 186.8KB FW ROM)",
+      "value": 355.81,
+      "unit": "KB",
+      "label": "measured",
+      "source": "logs/m4cd_wifi_final.log",
+      "line": 407,
+      "os": "liteos_m",
+      "note": "+364352 B vs m3_cs5186_min_boot.log (2347584 B)"
+    },
+    {
+      "name": "M4 WS73 内嵌固件 ROM 体积 (.rodata.ws73_fw)",
+      "value": 186.76,
+      "unit": "KB",
+      "label": "measured",
+      "source": "logs/m4cd_wifi_final.log",
+      "line": 403,
+      "os": "liteos_m",
+      "note": "191247 B (ws73.bin+wifi_cali+btc_cali+ini)"
+    },
+    {
+      "name": "M4 SDIO1 Uncached DMA 增量",
+      "value": 64.0,
+      "unit": "KB",
+      "label": "measured",
+      "source": "logs/m4cd_wifi_final.log",
+      "line": 415,
+      "os": "liteos_m",
+      "note": "+65536 B (SDIO1 ADMA2 ring)"
+    },
+    {
+      "name": "M4-a -> M4-c/d Wi-Fi 动态 TLSF 堆增量 (同口径运行态)",
+      "value": 406.16,
+      "unit": "KB",
+      "label": "measured",
+      "source": "logs/m4cd_wifi_final.log",
+      "line": 410,
+      "os": "liteos_m",
+      "note": "+415904 B (683616 B -> 1099520 B)"
+    },
+    {
+      "name": "venc_stat fps (m3_board_boot_v4.log)",
+      "value": 29.9,
+      "unit": "fps",
+      "label": "measured",
+      "source": "logs/m3_board_boot_v4.log",
+      "line": 186,
+      "os": "liteos_m"
+    },
+    {
+      "name": "venc_stat fps (m3_h265_verify_v4.log)",
+      "value": 29.9,
+      "unit": "fps",
+      "label": "measured",
+      "source": "logs/m3_h265_verify_v4.log",
+      "line": 59,
+      "os": "liteos_m"
+    },
+    {
+      "name": "venc_stat fps (m3_cs5186_4k15_bench.log)",
+      "value": 15.0,
+      "unit": "fps",
+      "label": "measured",
+      "source": "logs/m3_cs5186_4k15_bench.log",
+      "line": 611,
+      "os": "liteos_m"
+    },
+    {
+      "name": "venc_stat fps (m3_cs5186_4k_bright_motion.log)",
+      "value": 14.9,
+      "unit": "fps",
+      "label": "measured",
+      "source": "logs/m3_cs5186_4k_bright_motion.log",
+      "line": 525,
+      "os": "liteos_m"
+    },
+    {
+      "name": "venc_stat fps (m3_cs5186_4k_fast_motion.log)",
+      "value": 14.9,
+      "unit": "fps",
+      "label": "measured",
+      "source": "logs/m3_cs5186_4k_fast_motion.log",
+      "line": 56,
+      "os": "liteos_m"
+    },
+    {
+      "name": "venc_stat fps (m4cd_wifi_final.log)",
+      "value": 15.0,
+      "unit": "fps",
+      "label": "measured",
+      "source": "logs/m4cd_wifi_final.log",
+      "line": 393,
+      "os": "liteos_m"
+    },
+    {
+      "name": "M4 WS73 Wi-Fi 6 ICMP Ping 最小 RTT",
+      "value": 6.262,
+      "unit": "ms",
+      "label": "measured",
+      "source": "logs/m4cd_wifi_bench.log",
+      "line": 20,
+      "os": "liteos_m",
+      "note": "avg=13.917 ms, 0% loss"
+    },
+    {
+      "name": "M4 WS73 Wi-Fi 6 TCP TX 吞吐 (零网线)",
+      "value": 13.07,
+      "unit": "Mbps",
+      "label": "measured",
+      "source": "logs/m4cd_wifi_bench.log",
+      "line": 23,
+      "os": "liteos_m",
+      "note": "PASS"
+    },
+    {
+      "name": "M4 WS73 Wi-Fi 6 TCP RX 吞吐 (零网线)",
+      "value": 10.04,
+      "unit": "Mbps",
+      "label": "measured",
+      "source": "logs/m4cd_wifi_bench.log",
+      "line": 24,
+      "os": "liteos_m",
+      "note": "PASS"
+    },
+    {
+      "name": "M4 WS73 无线 1080p H.264 直播码率",
+      "value": 1995.3,
+      "unit": "kbps",
+      "label": "measured",
+      "source": "logs/m4cd_wifi_bench.log",
+      "line": 27,
+      "os": "liteos_m",
+      "note": "1252484 B / 5.02s, ffmpeg 0 errors"
+    },
+    {
+      "name": "lwIP TCP RX 吞吐",
+      "value": 78.4,
+      "unit": "Mbps",
+      "label": "measured",
+      "source": "logs/m2b_net_bench.log",
+      "line": 23,
+      "os": "liteos_m",
+      "note": "PASS"
+    },
+    {
+      "name": "lwIP TCP TX 吞吐",
+      "value": 94.72,
+      "unit": "Mbps",
+      "label": "measured",
+      "source": "logs/m2b_net_bench.log",
+      "line": 26,
+      "os": "liteos_m",
+      "note": "PASS"
+    },
+    {
+      "name": "M3 v4 静态 ELF 体积 (text+data+bss)",
+      "value": 2.82,
+      "unit": "MB",
+      "label": "measured",
+      "source": "logs/m3_v4_build.log",
+      "line": 20,
+      "os": "liteos_m",
+      "target": "<= 4.0 MB",
+      "note": "2962128 B"
+    },
+    {
+      "name": "M3 v4 Linux SVC 指令数",
+      "value": 0,
+      "unit": "count",
+      "label": "measured",
+      "source": "logs/m3_v4_build.log",
+      "line": 23,
+      "os": "liteos_m",
+      "target": "0"
+    },
+    {
+      "name": "LiteOS-M Base 双线程抢占切换 p50",
+      "value": 1.333,
+      "unit": "us",
+      "label": "measured",
+      "source": "logs/liteos_m2b_base_noise_bench.log",
+      "line": 131,
+      "os": "liteos_m",
+      "note": "p99=1.333 us, max=4.25 us"
+    },
+    {
+      "name": "LiteOS-M M3+WiFi 1ms Timer ISR 延迟 p50",
+      "value": 0.25,
+      "unit": "us",
+      "label": "measured",
+      "source": "logs/liteos_m3_wifi_noise_bench.log",
+      "line": 367,
+      "os": "liteos_m",
+      "note": "p99=1.083 us, max=27.875 us"
+    },
+    {
+      "name": "RT-Thread R4 满载 HK+DFS 双线程切换 p50",
+      "value": 1.458,
+      "unit": "us",
+      "label": "measured",
+      "source": "logs/rtthread_r4_hk_dfs_boot.log",
+      "line": 397,
+      "os": "rtthread",
+      "note": "p99=1.583 us, max=127.375 us"
+    },
+    {
+      "name": "RT-Thread R4 HK+DFS+WiFi 实板总峰值",
+      "value": 27.99,
+      "unit": "MB",
+      "label": "measured",
+      "source": "logs/rtthread_r4_hk_dfs_boot.log",
+      "line": 549,
+      "os": "rtthread",
+      "target": "<= 30.00 MB",
+      "note": "29349656 B, PASS"
+    },
+    {
+      "name": "RT-Thread R4 扣除遥测净生产峰值",
+      "value": 27.97,
+      "unit": "MB",
+      "label": "measured",
+      "source": "logs/rtthread_r4_hk_dfs_boot.log",
+      "line": 548,
+      "os": "rtthread",
+      "note": "telemetry=19840 B, Net OS Peak=5970 KB"
+    },
+    {
+      "name": "RT-Thread R2 WS73 Wi-Fi 6 TCP TX",
+      "value": 14.5,
+      "unit": "Mbps",
+      "label": "measured",
+      "source": "logs/rtthread_r2_wifi_net_bench.log",
+      "line": 25,
+      "os": "rtthread",
+      "note": "PASS"
+    },
+    {
+      "name": "RT-Thread R2 WS73 Wi-Fi 6 TCP RX",
+      "value": 10.38,
+      "unit": "Mbps",
+      "label": "measured",
+      "source": "logs/rtthread_r2_wifi_net_bench.log",
+      "line": 28,
+      "os": "rtthread",
+      "note": "PASS"
+    },
+    {
+      "name": "Linux 5.10.221 空载 SCHED_FIFO 双线程切换 p50",
+      "value": 6.459,
+      "unit": "us",
+      "label": "measured",
+      "source": "logs/linux_cv610_full_baseline.log",
+      "line": 2618,
+      "os": "linux",
+      "note": "p99=6.917 us, max=29.792 us"
+    },
+    {
+      "name": "Linux 5.10.221 空载 SCHED_OTHER 双线程切换 p50",
+      "value": 10.834,
+      "unit": "us",
+      "label": "measured",
+      "source": "logs/linux_cv610_full_baseline.log",
+      "line": 2617,
+      "os": "linux",
+      "note": "p99=12.334 us, max=94.0 us"
+    },
+    {
+      "name": "Linux 5.10.221 出厂 HZ=100 1ms 定时过冲 p50",
+      "value": 8998.834,
+      "unit": "us",
+      "label": "measured",
+      "source": "logs/linux_cv610_full_baseline.log",
+      "line": 2620,
+      "os": "linux",
+      "note": "clock_res=10ms, 300/300 overruns"
+    },
+    {
+      "name": "Linux 5.10.221 空载 OS 底座占用 (不含 cache)",
+      "value": 22.16,
+      "unit": "MB",
+      "label": "measured",
+      "source": "logs/linux_cv610_full_baseline.log",
+      "line": 915,
+      "os": "linux",
+      "note": "含 cache 29.62 MB (含 WiFi 空载 31.08 MB)"
+    },
+    {
+      "name": "商业 KMD rootfs Stage A 裸 OS 有效底噪 (含 7.07MB 静态内核)",
+      "value": 19.34,
+      "unit": "MB",
+      "label": "measured",
+      "source": "logs/linux_cv610_kmd_commercial_baseline.log",
+      "line": 1,
+      "os": "linux",
+      "note": "lsmod=0, free_used=10548KB, Slab=5296KB, ctxt=19.4/s"
+    },
+    {
+      "name": "商业 KMD rootfs Stage B 加载商业核心 .ko 实板底噪 (23/28实载)",
+      "value": 23.02,
+      "unit": "MB",
+      "label": "measured",
+      "source": "logs/linux_cv610_kmd_commercial_baseline.log",
+      "line": 1,
+      "os": "linux",
+      "note": "lsmod=2784.0KB (+3768KB实占, Vmalloc+3532KB); 另5个因mtd2蓝区DTB disabled"
+    },
+    {
+      "name": "商业 KMD rootfs Stage C1 +本板 IO/WS73 Wi-Fi 实板底噪",
+      "value": 24.95,
+      "unit": "MB",
+      "label": "measured",
+      "source": "logs/linux_cv610_kmd_commercial_baseline.log",
+      "line": 1,
+      "os": "linux",
+      "note": "30 ko (lsmod=3528.0KB), WiFi增量+1764KB, 空载ctxt=448.4/s"
+    },
+    {
+      "name": "商业 KMD rootfs Stage C2 +本板全外设(LCD/Touch/ES7210)实板底噪",
+      "value": 26.36,
+      "unit": "MB",
+      "label": "measured",
+      "source": "logs/linux_cv610_kmd_commercial_baseline.log",
+      "line": 1,
+      "os": "linux",
+      "note": "33 ko (lsmod=3980.0KB), 外设增量+1440KB, Slab=6644KB"
+    },
+    {
+      "name": "商业 KMD 全驱动下 SCHED_OTHER 双线程切换 max",
+      "value": 338.791,
+      "unit": "us",
+      "label": "measured",
+      "source": "logs/linux_cv610_kmd_commercial_baseline.log",
+      "line": 1,
+      "os": "linux",
+      "note": "p50=10.875 us, p99=12.375 us, gt100us=3"
+    },
+    {
+      "name": "商业 KMD 全驱动下 SCHED_FIFO 双线程切换 p50",
+      "value": 10.791,
+      "unit": "us",
+      "label": "measured",
+      "source": "logs/linux_cv610_kmd_commercial_baseline.log",
+      "line": 1,
+      "os": "linux",
+      "note": "p99=12.333 us, max=299.25 us (含 WS73+LCD+Touch IRQ 干扰)"
+    },
+    {
+      "name": "商业黄区 KMD Linux HK 全并发非 MMZ 实占 (drop_caches)",
+      "value": 28.54,
+      "unit": "MB",
+      "label": "measured",
+      "source": "logs/linux_cv610_kmd_hk_flow_bench.log",
+      "line": 1,
+      "os": "linux_kmd",
+      "note": "29224 KB (Effective 27.89 MB), 35 ko, ctxt=779.3/s"
+    },
+    {
+      "name": "商业黄区 KMD Linux HK 全并发整机实占 (含 MMZ)",
+      "value": 56.82,
+      "unit": "MB",
+      "label": "measured",
+      "source": "logs/linux_cv610_kmd_hk_flow_bench.log",
+      "line": 1,
+      "os": "linux_kmd",
+      "note": "非MMZ 28.54 MB + MMZ 28.29 MB (52 块)"
+    },
+    {
+      "name": "商业黄区 KMD Linux HK 满载 SCHED_FIFO 切换 max",
+      "value": 4222.708,
+      "unit": "us",
+      "label": "measured",
+      "source": "logs/linux_cv610_kmd_hk_flow_bench.log",
+      "line": 1,
+      "os": "linux_kmd",
+      "note": "p50=10.916 us, p99=12.959 us, p99.9=154.917 us, >100us=22"
+    },
+    {
+      "name": "蓝区原厂 UMD Linux HK 全并发非 MMZ 实占 (drop_caches)",
+      "value": 32.43,
+      "unit": "MB",
+      "label": "measured",
+      "source": "logs/linux_cv610_umd_hk_flow_bench.log",
+      "line": 1,
+      "os": "linux_umd",
+      "note": "33208 KB (Effective 28.9 MB), 23 ko + sdk_server(5.12MB PSS) + app(3.53MB PSS), ctxt=3603.0/s"
+    },
+    {
+      "name": "蓝区原厂 UMD Linux HK 全并发整机实占 (含 MMZ)",
+      "value": 61.32,
+      "unit": "MB",
+      "label": "measured",
+      "source": "logs/linux_cv610_umd_hk_flow_bench.log",
+      "line": 1,
+      "os": "linux_umd",
+      "note": "非MMZ 32.43 MB + MMZ 28.89 MB (55 块)"
+    },
+    {
+      "name": "蓝区原厂 UMD Linux HK 满载 SCHED_OTHER 切换 max",
+      "value": 4321.417,
+      "unit": "us",
+      "label": "measured",
+      "source": "logs/linux_cv610_umd_hk_flow_bench.log",
+      "line": 1,
+      "os": "linux_umd",
+      "note": "p50=10.875 us, p99=12.916 us, p99.9=147.042 us, >100us=23"
+    }
+  ]
+}
